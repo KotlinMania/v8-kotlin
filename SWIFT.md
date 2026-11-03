@@ -3,6 +3,9 @@
 > **Distributed source of truth:** `template/SWIFT.md` is the canonical copy
 > distributed to projects. Keep the KotlinMania-root `SWIFT.md` byte-for-byte
 > synchronized with it. Update these copies through one coordinated writer.
+> For a standalone, task-oriented technical reference with linked table of
+> contents, stable section anchors, command recipes, and exact evidence tables,
+> see the companion guide [`template/V2_SWIFT.md`](file:///Volumes/stuff/Projects/kotlinmania/template/V2_SWIFT.md).
 
 > **Self-contained instruction set.** This file lives at the root of every
 > repository that has the canonical KotlinMania Swift Export rollout
@@ -12,7 +15,15 @@
 > opening the pull request. Nothing in this recipe depends on context from
 > outside the current repository.
 
-## TL;DR
+> **IMPORTANT — Historical Rollout Log vs. Current Normative Rules (`2026-10-21`):**
+> Sections from the initial May 2026 rollout below are preserved for historical provenance, but **several early patterns are now retired workspace-wide and must NEVER be applied**:
+> 1. **Retired Apple `x86_64` & 32-bit targets:** `iosX64`, `macosX64`, `tvosX64`, `watchosX64`, `watchosArm32`, `watchosArm64` (`arm64_32`), `androidNativeArm32`, `androidNativeX86`, `linuxArm32Hfp`, and `mingwX86` are retired workspace-wide (`AGENTS.md` §5.5). Only `iosSimulatorArm64` (`isStatic = true`) is used for iOS Simulator; never add `iosX64` or fat simulator framework tasks.
+> 2. **Import-only `XCTAssertTrue(true)` smoke tests are rejected:** Every Swift test harness must instantiate exported types, call real methods, and assert concrete behavioral outcomes with positive executed test counts.
+> 3. **No automatic PR-triggered CI:** The top-level workflow (`ci.yml`) uses manual `workflow_dispatch`, reusable platform workflows (`swift.yml`, `macos.yml`, `ios.yml`, `linux.yml`, etc.) use `workflow_call`, and `publish.yml` uses `release` (`published` / `released`) plus `workflow_dispatch` (`AGENTS.md` §7) — none use `push` or `pull_request` triggers.
+> 4. **Never hide public generic APIs or claim "no API change" when erasing return types to `Iterator<Pair<A, B>>`:** De-generify into concrete named types/records (`V2_SWIFT.md` §6), and never leak `kotlin.Pair` on public surfaces.
+> 5. **API-preserving `KotlinError.wrapped` (`32f6c1ac` diagnostic & `e1b871c` published `io.github.kotlinmania:swift-export-embeddable:2.4.20-km.1` + `KotlinBase.h` `99186d1d`) is the validated mixed-mode reference:** Accepting removal of `KotlinError.wrapped` (the historical `11da4d91` snapshot candidate) is **not** mandatory. All three upstream producer releases (`io.github.kotlinmania:swift-export-embeddable:2.4.20-km.1`, `io.github.kotlinmania:proc-macro2-kotlin:0.1.7`, and `io.github.kotlinmania:syn-kotlin:0.4.0`) are now **PUBLISHED and independently verified on public Maven Central**; downstream repositories may adopt them **only along legitimate project dependency and tool edges** and must still pass their own unchanged behavioral acceptance. Always read [`template/V2_SWIFT.md`](file:///Volumes/stuff/Projects/kotlinmania/template/V2_SWIFT.md) first for current normative recipes.
+
+## TL;DR (Historical Initial Rollout — See Note Above)
 
 A workspace-wide rollout already produced a local branch named
 `automation/swift-export-rollout` with a single canonical commit (the
@@ -23,7 +34,7 @@ loop into the repository. **Your job, Claude, is to:**
 2. **Open a pull request** against the base branch the rollout was made
    from (NOT necessarily `main`), using the title and body template in
    [§ PR template](#pr-template) below.
-3. **Verify** the PR landed cleanly and CI was kicked off.
+3. **Verify** the PR landed cleanly *(Historical note: CI workflows now use manual `workflow_dispatch` per `AGENTS.md` §7 and do not auto-trigger on PR creation)*.
 4. **Comment on the assigned issue** linking the new PR and close the
    issue with a one-line summary.
 
@@ -44,32 +55,18 @@ in the workspace, mirroring the canonical pattern that landed in
 proven end-to-end with a working `swift test` invocation against the
 `embedSwiftExportForXcode`-produced Swift Package Manager package.
 
-### The five changes
+### The five changes (Historical Initial Rollout)
 
-1. **`build.gradle.kts`** — **both** iOS Simulator framework binaries
-   (`iosSimulatorArm64` *and* `iosX64`) now have `isStatic = true`.
-   The Swift Export SPM bridge expects a static framework for the iOS
-   Simulator so that the SPM linker can pull in the symbol
-   implementations directly. Both simulator slices must match — if
-   `iosSimulatorArm64` is static and `iosX64` is left dynamic, the
-   `assembleDebugIosSimulatorFatFrameworkFor<Name>XCFramework` task
-   fails with:
+1. **`build.gradle.kts`** — **[HISTORICAL / `iosX64` RETIRED]** In the initial May 2026 rollout, both iOS Simulator framework binaries (`iosSimulatorArm64` and the now-retired `iosX64`) were set to `isStatic = true`. **Current rule (`AGENTS.md` §5.5):** `iosX64` (along with all Apple `x86_64` and 32-bit targets) is **retired workspace-wide** and must never be configured. Only `iosSimulatorArm64` (`isStatic = true`) remains for iOS Simulator.
 
-   ```
-   Cannot create a fat framework from:
-     <Name> - arm64 - static
-     <Name> - x64 - dynamic
-     All input frameworks must be either static or dynamic
-   ```
-
-   The other Apple targets (`iosArm64`, `tvosArm64`,
-   `tvosSimulatorArm64`, `watchos*`, `macosArm64`) stay dynamic.
-
-   > **Note**: earlier versions of this recipe and of `apply.sh` flipped
-   > only `iosSimulatorArm64`. Repos that landed the rollout before this
-   > correction need a follow-up commit adding `isStatic = true` to
-   > `iosX64`. http-kotlin's `build.gradle.kts:218-231` is the working
-   > reference shape.
+   > **Historical context only (retired `iosX64`):** When `iosX64` still existed, mixing static `iosSimulatorArm64` and dynamic `iosX64` failed `assembleDebugIosSimulatorFatFrameworkFor<Name>XCFramework` with:
+   > ```
+   > Cannot create a fat framework from:
+   >   <Name> - arm64 - static
+   >   <Name> - x64 - dynamic
+   >   All input frameworks must be either static or dynamic
+   > ```
+   > Because `iosX64` is now removed across the workspace, only `iosSimulatorArm64` is configured (`isStatic = true`), while `iosArm64`, `tvosArm64`, `tvosSimulatorArm64`, `watchosDeviceArm64`, `watchosSimulatorArm64`, and `macosArm64` stay dynamic.
 
 2. **`.github/workflows/swift.yml`** — a new platform workflow with a
    `workflow_call:` trigger, matching the shape of the existing
@@ -92,7 +89,7 @@ proven end-to-end with a working `swift test` invocation against the
        generated from the upstream Kotlin source, plus four
        `.swiftmodule/` bundles named `<Module>`, `KotlinRuntimeSupport`,
        `ExportedKotlinPackages`, and `KotlinRuntime`.
-     - Changes directory into `swift-test-harness/` and runs
+     - Changes directory into `src/swift/swift-test-harness/` and runs
        `swift test`, which compiles and runs the smoke test against
        the just-produced Swift module.
      - Uploads the static archive, swiftmodule bundles, and the full
@@ -105,7 +102,7 @@ proven end-to-end with a working `swift test` invocation against the
    the same `permissions: contents: read` ceiling. This makes the
    `swift.yml` workflow run as part of the regular CI orchestration.
 
-4. **`swift-test-harness/`** — a new top-level directory containing:
+4. **`src/swift/swift-test-harness/`** — a new top-level directory containing:
      - `Package.swift` — a Swift Package Manager package depending on
        the Kotlin-generated SPM at
        `../build/SPMPackage/macosArm64/Debug` with one `testTarget`
@@ -120,14 +117,7 @@ proven end-to-end with a working `swift test` invocation against the
        reference its own `lib<Module>.a` as a binary target (one of
        the two upstream gaps noted in [§ Known upstream gaps](#known-upstream-gaps)
        below).
-     - `Tests/SwiftTestHarnessTests/<Module>ExportTests.swift` — a
-       smoke test that does `import <Module>` and asserts a single
-       `XCTAssertTrue(true, ...)`. Because the import is at the
-       module level, the file's mere ability to compile proves that
-       `<Module>.swiftmodule` exists and is correctly placed; the
-       fact that the test executable links proves the static archive
-       is reachable; the fact that the test runs proves the full
-       loop is green for this repo.
+     - `Tests/SwiftTestHarnessTests/<Module>ExportTests.swift` — **[HISTORICAL SCAFFOLD — SUPERSEDED]** The initial rollout generated a placeholder smoke test that did `import <Module>` and asserted a single `XCTAssertTrue(true, ...)`. **Current normative rule:** An import-only `XCTAssertTrue(true)` test is **never accepted** as proof that Swift Export works (see [§ Annotation hiding is not an API repair](#annotation-hiding-is-not-an-api-repair) and [`template/V2_SWIFT.md` §1](file:///Volumes/stuff/Projects/kotlinmania/template/V2_SWIFT.md#overview-and-core-invariants)). Every repository's Swift test suite must instantiate primary exported types, call representative methods, and assert concrete behavioral results with positive executed test counts.
      - `.gitignore` — ignores the SPM `.build/` output directory.
 
 5. **`.gitignore`** — appended with a Swift/Xcode workspace state
@@ -224,9 +214,9 @@ Must list at minimum:
 - `build.gradle.kts` modified (1 insertion if multi-line iosSimulatorArm64 form, 4 insertions and 1 deletion if single-line form)
 - `.github/workflows/swift.yml` new
 - `.github/workflows/ci.yml` modified (4-line addition)
-- `swift-test-harness/Package.swift` new
-- `swift-test-harness/.gitignore` new
-- `swift-test-harness/Tests/SwiftTestHarnessTests/<Module>ExportTests.swift` new
+- `src/swift/swift-test-harness/Package.swift` new
+- `src/swift/swift-test-harness/.gitignore` new
+- `src/swift/swift-test-harness/Tests/SwiftTestHarnessTests/<Module>ExportTests.swift` new
 - `.gitignore` modified
 
 It may also include this `SWIFT_EXPORT_ROLLOUT.md` file at the repo
@@ -298,20 +288,15 @@ BODY
 
 Capture the returned PR URL — you'll need it for the issue comment.
 
-### Step 3 — verify CI kicked off
+### Step 3 — verify PR state (Historical Note: CI is now manual `workflow_dispatch`)
+
+> **Historical note (`AGENTS.md` §7):** At the time of the initial rollout, some repositories still had PR-triggered checks. Across KotlinMania, the top-level workflow (`ci.yml`) now uses manual `workflow_dispatch`, reusable platform workflows (`swift.yml`, `macos.yml`, `ios.yml`, `linux.yml`, etc.) use `workflow_call`, and `publish.yml` uses `release` (`published` / `released`) plus `workflow_dispatch` — none run automatically on `push` or `pull_request`. Never add `push` or `pull_request` triggers; trigger CI deliberately via `gh workflow run ci.yml --ref <branch>` only after all local build and test gates pass.
 
 ```sh
 gh pr view <pr-number> --json statusCheckRollup
 ```
 
-If the field is empty or shows "queued" / "in_progress", that's
-expected — the workflow_call orchestration may take a minute to fan
-out. Don't wait for completion; just verify a run was registered.
-
-If the PR was created against a base branch that does NOT have CI
-configured to run on PRs (e.g., a `chore/*` feature branch with no
-PR triggers), there will be no check rollup. That's still fine —
-note it in the summary.
+If the field is empty, that is expected under the workspace-wide `workflow_dispatch`-only CI policy.
 
 ### Step 4 — close the assigned issue
 
@@ -353,8 +338,9 @@ end-to-end with a passing `swift test` invocation against the
 The full recipe for the rollout — including the rationale for each
 change, the two upstream Kotlin Multiplatform plugin gaps it works
 around, and the precondition / verification checks the Claude agent
-ran before opening this PR — is checked in at the repo root as
-[`SWIFT_EXPORT_ROLLOUT.md`](./SWIFT_EXPORT_ROLLOUT.md).
+ran before opening this PR — is checked in at the repo root in
+[`SWIFT.md` (§ The five changes)](#the-five-changes-historical-initial-rollout)
+*(historically named `SWIFT_EXPORT_ROLLOUT.md` before workspace consolidation)*.
 
 ## What this PR changes
 
@@ -364,11 +350,11 @@ ran before opening this PR — is checked in at the repo root as
 - `.github/workflows/swift.yml` (new) — `workflow_call:` platform
   workflow that sets the full Xcode-style environment, runs
   `./gradlew embedSwiftExportForXcode`, then runs `swift test` from
-  `swift-test-harness/`. Uploads the static archive and `.swiftmodule`
+  `src/swift/swift-test-harness/`. Uploads the static archive and `.swiftmodule`
   bundles as artifacts on success-or-failure.
 - `.github/workflows/ci.yml` — adds the `swift:` job alongside
   `wasm:` and `js:`.
-- `swift-test-harness/` (new) — a Swift Package Manager package with
+- `src/swift/swift-test-harness/` (new) — a Swift Package Manager package with
   one smoke test that asserts the Swift module imports cleanly.
 - `.gitignore` — Swift/SPM workspace state section.
 
@@ -390,7 +376,7 @@ at once:
 1. **`Package.swift` doesn't reference its own static archive.** The
    Kotlin plugin emits Swift source files for the SPM package but
    does not declare `lib<Module>.a` as a binary target or expose its
-   link path. `swift-test-harness/Package.swift` compensates with
+   link path. `src/swift/swift-test-harness/Package.swift` compensates with
    `unsafeFlags(["-L", "../build/swift-test", "-l<Module>"])`.
 2. **`BuildSPMSwiftExportPackage` validates
    `deploymentTargetSettingName` as a non-optional input** but
@@ -399,7 +385,8 @@ at once:
    property validation. `swift.yml` sets it explicitly.
 
 🤖 Opened by the Claude GitHub Agent following
-[`SWIFT_EXPORT_ROLLOUT.md`](./SWIFT_EXPORT_ROLLOUT.md).
+[`SWIFT.md` (§ The five changes)](#the-five-changes-historical-initial-rollout)
+*(historically `SWIFT_EXPORT_ROLLOUT.md`)*.
 ```
 
 ---
@@ -440,7 +427,7 @@ Then stop. A human will pick it up.
 ## Known upstream gaps
 
 1. **Kotlin-plugin-generated `Package.swift` doesn't reference its
-   static archive.** Workaround in `swift-test-harness/Package.swift`:
+   static archive.** Workaround in `src/swift/swift-test-harness/Package.swift`:
    `unsafeFlags(["-L", "../build/swift-test", "-l<Module>"])`.
 
 2. **`BuildSPMSwiftExportPackage.deploymentTargetSettingName` has no
@@ -486,8 +473,9 @@ Then stop. A human will pick it up.
    but Apple consumers do not. Repair the public API by renaming colliding
    declarations and replacing Swift-hostile shapes with strongly-typed,
    bridgeable Kotlin declarations. See
-   [`triage-kotlin-stdlib-in-public-api.md`](./triage-kotlin-stdlib-in-public-api.md)
-   for the workspace-wide hit list.
+   [§ The four hazard classes (what makes Swift Export fail under `-Werror`)](#the-four-hazard-classes-what-makes-swift-export-fail-under--werror)
+   *(into which the historical `triage-kotlin-stdlib-in-public-api.md` notes were merged)*
+   for the workspace-wide taxonomy.
 
 4. **Swift Export does NOT preserve Kotlin sealed-subclass casts.**
    Discovered empirically while making http-kotlin's `swift test`
@@ -501,7 +489,7 @@ Then stop. A human will pick it up.
 
 5. **Swift accesses Kotlin companion objects as `Type.Companion.shared.member`**,
    not `Type.companion.member`. Common gotcha when writing the smoke
-   test in `swift-test-harness/`. The Swift binding generated by the
+   test in `src/swift/swift-test-harness/`. The Swift binding generated by the
    plugin uses a capital `Companion` struct type with a `shared`
    singleton accessor, not a lowercase `companion` property.
 
@@ -584,21 +572,24 @@ become deletable.
    does NOT apply — these are iterator/wrapper types that cannot be
    flattened without unfaithful translation.
 
-   *Per-repo fix:* stop exposing the unconstrained generic classes.
-   Swift Export only emits bridge code for symbols visible in the
-   public API surface — internal types are skipped, so no
-   `as <UserClass><Any?>` cast gets generated for them. The pattern
-   from itertools-kotlin commit `40513a5`:
+   *Per-repo fix (HISTORICAL — see warning below):* stop exposing the
+   unconstrained generic classes. Swift Export only emits bridge code for
+   symbols visible in the public API surface — internal types are skipped,
+   so no `as <UserClass><Any?>` cast gets generated for them. The historical
+   pattern from itertools-kotlin commit `40513a5`:
 
-   - Mark every public unconstrained generic iterator/wrapper class
+   > [!WARNING]
+   > **Historical instruction — do NOT hide public upstream Rust types or expose `Pair<A, B>` claiming "no API change":**
+   > 1. Hiding a public upstream Rust struct (such as `pub struct ZipEq<I, J>`) as `internal class` and widening the return type to `Iterator<T>` removes the concrete public type and any type-specific methods from downstream consumers (violating [§ Annotation hiding is not an API repair](#annotation-hiding-is-not-an-api-repair)). Only mark a declaration `internal` when the upstream Rust item is genuinely crate-private (`pub(crate)` / private, as verified for `IsolateAnnex.slots` in `v8-kotlin`).
+   > 2. Returning `Iterator<Pair<A, B>>` on a public API surface introduces `kotlin.Pair<A, B>`, which itself triggers the `KotlinStdlib` `Unchecked cast of 'Any?' to 'Pair<Any?, Any?>'` failure under `-Werror` (see [§ The four hazard classes](#the-four-hazard-classes-what-makes-swift-export-fail-under--werror)). Use a concrete named record class instead of `Pair<A, B>`.
+
+   - Mark genuinely crate-internal unconstrained generic iterator/wrapper classes
      `internal class` (the class itself, its companion factories, and
      any nested sealed subclasses).
    - Public factory functions keep their generic type parameters but
      declare their return type as a stdlib interface
      (`Iterator<T>`, `Sequence<T>`, `Iterable<T>`, `List<T>`, etc.)
-     instead of the concrete internal class. The internal class still
-     implements that interface, so callers get the same behavior with
-     no API change visible to Kotlin or Swift consumers.
+     instead of the concrete internal class **(note: this is an explicit public return-type change, not "no API change")**.
    - Tests in `commonTest` of the same module retain visibility of the
      internal classes via Kotlin's module-private rules, so
      type-specific assertions (`sizeHint`, internal `state`, `putBack`,
@@ -795,9 +786,9 @@ become deletable.
    }
    ```
 
-   Also give `swift-test-harness/Package.swift` the same
+   Also give `src/swift/swift-test-harness/Package.swift` the same
    `platforms: [.macOS(.v14)]`. If a prior failed run cached a bad
-   manifest, clear `swift-test-harness/.build` once.
+   manifest, clear `src/swift/swift-test-harness/.build` once.
 
    **Where Flow-exporting symbols live in the generated package.**
    Inspect the emitted SPM targets and dependencies, including
@@ -900,16 +891,19 @@ sealed class SomeResult {
 
 ## Recipe for hiding unconstrained generic iterator classes
 
-The canonical pattern from itertools-kotlin commit `40513a5`. Applies
-whenever a public Kotlin API exposes a generic class whose type
-parameter is unconstrained (`class Foo<T>`, `class Bar<L, R>`, etc.)
-and the class is reachable through the module's exported surface.
+> [!WARNING]
+> **Historical section (`itertools-kotlin` `40513a5`) — do NOT apply as a blanket rule:**
+> Only mark a generic helper class `internal` when the upstream Rust declaration in `tmp/` is genuinely crate-private (`pub(crate)` or private), and verify that no public subclass inherits erased generic member bridges. Hiding a public upstream Rust struct (such as `pub struct ZipEq<I, J>`) behind `Iterator<T>` removes its concrete type and type-specific methods from public consumers (violating [§ Annotation hiding is not an API repair](#annotation-hiding-is-not-an-api-repair)), and returning `Iterator<Pair<A, B>>` exposes `kotlin.Pair<A, B>`, which triggers `Unchecked cast of 'Any?' to 'Pair<Any?, Any?>'` in `KotlinStdlib.kt` under `-Werror`. See [`template/V2_SWIFT.md` §6.B](file:///Volumes/stuff/Projects/kotlinmania/template/V2_SWIFT.md#kotlin-vs-swift-defect-taxonomy) for current normative API rules.
 
-The principle: **public factories, internal implementations.** Swift
+The historical pattern from itertools-kotlin commit `40513a5` was written
+when a public Kotlin API exposed a generic class whose type
+parameter was unconstrained (`class Foo<T>`, `class Bar<L, R>`, etc.)
+and the class was reachable through the module's exported surface.
+
+The historical rationale was: Swift
 Export only emits bridge code for symbols that are part of the
-public API — `internal` types are skipped. So the offending unchecked
-`Any?` casts disappear if the concrete class is hidden behind a stdlib
-interface return type.
+public API — `internal` types are skipped, so the unchecked
+`Any?` casts on that class disappeared when the concrete class was made `internal` (at the cost of changing the public return type).
 
 ### Before
 
@@ -942,7 +936,12 @@ fun __root___ZipEq_next(self: kotlin.native.internal.NativePtr): kotlin.native.i
 Under `allWarningsAsErrors.set(true)` that warning becomes an error
 and `compileSwiftExportMainKotlin<Target>` fails.
 
-### After
+### After (Historical `itertools-kotlin` `40513a5` snapshot — see warning)
+
+> [!WARNING]
+> **Historical example only — superseded in two respects:**
+> 1. **Visibility parity:** Changing a public class (`ZipEq<A, B>`) to `internal class` and widening `zipEq(...)` to return `Iterator<...>` **is a public API change** (callers lose the concrete `ZipEq` type and its non-`Iterator` methods such as `sizeHint()`). Per [§ Annotation hiding is not an API repair](#annotation-hiding-is-not-an-api-repair), do not hide public upstream Rust types merely to silence Swift Export; only scope declarations `internal` when upstream Rust visibility is `pub(crate)` or private.
+> 2. **No public `Pair<A, B>`:** Returning `Iterator<Pair<A, B>>` exposes `kotlin.Pair<A, B>` in the public API, which triggers `Unchecked cast of 'Any?' to 'Pair<Any?, Any?>'` in generated `KotlinStdlib.kt` under `-Werror` (see [§ The four hazard classes](#the-four-hazard-classes-what-makes-swift-export-fail-under--werror)). Replace public `Pair<A, B>` with a named record class.
 
 ```kotlin
 package io.github.kotlinmania.itertools
@@ -959,12 +958,7 @@ fun <A, B> zipEq(left: Iterator<A>, right: Iterator<B>): Iterator<Pair<A, B>> =
     ZipEq(left, right)
 ```
 
-The class is `internal`, so it never enters the Swift Export bridge.
-The factory's return type changed from `ZipEq<A, B>` (the concrete
-class) to `Iterator<Pair<A, B>>` (the stdlib interface). Kotlin
-consumers in other modules can still call `zipEq(...)` and iterate
-the result; Swift consumers get a bridge for the factory function
-alone, with no `<Any?>` cast.
+In this historical `40513a5` snapshot, making the class `internal` omitted it from the Swift Export bridge and changed the factory's return type from `ZipEq<A, B>` to `Iterator<Pair<A, B>>`. Note that this **does** alter the public API surface (removing concrete `ZipEq` members from external callers) and still leaves `Pair<A, B>` exposed to the stdlib bridge hazard.
 
 ### Tests
 
@@ -1025,9 +1019,7 @@ grep -nE "as io\\.github\\.kotlinmania\\.<pkg>\\.[A-Z][A-Za-z0-9_]+<kotlin\\.Any
     build/SwiftExport/macosArm64/Debug/files/*/*.kt
 ```
 
-Every match is a candidate for the `internal class` + interface-return
-treatment. If grep returns no results, this trigger (8a) doesn't apply
-to this repo and no API change is needed.
+Every match must be evaluated against upstream Rust visibility first: only genuinely crate-private (`pub(crate)` / private) helper classes should be made `internal`, whereas public Rust types must retain their public operations via concrete Swift-bridgeable façades rather than being hidden (see [§ Annotation hiding is not an API repair](#annotation-hiding-is-not-an-api-repair)). If grep returns no results, this trigger (8a) doesn't apply to this repo.
 
 ---
 
@@ -1236,11 +1228,11 @@ signatures:
 
 ```sh
 grep -nE "^(public |internal |private )?(class |object |val |var |fun )[^=]*: \\(.*\\) -> " \
-    src/commonMain/kotlin/**/*.kt
+    src/common/commonMain/kotlin/**/*.kt
 grep -nE "^(public |internal |private )?(class |object |val |var |fun )[^=]*\\(.* \\(.*\\) -> " \
-    src/commonMain/kotlin/**/*.kt
+    src/common/commonMain/kotlin/**/*.kt
 grep -rnE "^typealias [A-Z][A-Za-z0-9_]+ = \\(.*\\) -> " \
-    src/commonMain/kotlin/
+    src/common/commonMain/kotlin/
 ```
 
 If all three passes return no results, trigger 8b doesn't apply and
@@ -1517,15 +1509,18 @@ Two reasons:
 
 - **`swift.yml` runs on `runs-on: macos-26`** — not `macos-latest`. The Kotlin/Native 2.3.x SDK cache requires it.
 - **Never add `maxim-lobanov/setup-xcode@v1`** or any other third-party Xcode setup action. Third-party actions cause `startup_failure` on the KotlinMania allowlist.
-- **`swift test` is wired into the Kotlin `test` task.** A Swift Export failure must surface on `./gradlew test` locally. Do not push and let remote CI find it — by that point you've burned a CI run.
-- **iOS Simulator XCFramework fat-stage rule.** Both `iosSimulatorArm64` AND `iosX64` must be `isStatic = true`. Mixing one static / one dynamic fails `assembleDebugIosSimulatorFatFramework<Name>` with:
+- **`swift test` is wired into the Kotlin `test` / `check` lifecycle.** A Swift Export failure must surface locally. Do not push and let remote CI find it — by that point you've burned a CI run.
+- **iOS Simulator framework static rule (HISTORICAL `iosX64` note).**
+  > [!NOTE]
+  > **Historical target retirement:** `iosX64` (along with all Apple `x86_64` and 32-bit targets) is **RETIRED** workspace-wide per `AGENTS.md` §5.5. Only `iosSimulatorArm64` (with `baseName = frameworkName` and `isStatic = true`) is configured in active builds. The fat-simulator diagnostic below is preserved solely as historical context for pre-retirement commits.
+  Historically, when both `iosSimulatorArm64` and `iosX64` existed, both had to set `isStatic = true`; mixing one static / one dynamic failed `assembleDebugIosSimulatorFatFramework<Name>` with:
   ```
   Cannot create a fat framework from:
     <Name> - arm64 - static
     <Name> - x64 - dynamic
     All input frameworks must be either static or dynamic
   ```
-  This is **gap #7** in the rollout. Earlier rollouts flipped only `iosSimulatorArm64`; if a repo still has the asymmetric shape, fix `iosX64` too in the same commit.
+  This was **gap #7** in the early rollout before `iosX64` was retired.
 
 ### The four hazard classes (what makes Swift Export fail under `-Werror`)
 
@@ -1991,6 +1986,7 @@ predicates bridges cleanly.
 and the compatibility aliases were removed after CI proved aliases are
 exported too.
 
+<a id="15-backticked-kotlin-reserved-keywords-on-public-declarations-emit-unbackticked-calls-in-the-swift-export-kotlin-bridge"></a>
 ### 15. Backticked Kotlin reserved keywords on public declarations emit unbackticked calls in the Swift Export Kotlin bridge
 
 **Symptom.** `compileSwiftExportMainKotlinMacosArm64` fails on generated
@@ -2035,10 +2031,14 @@ public fun nullValue(): UnsafeRawIsolatePtr = UnsafeRawIsolatePtr(null)
 internal fun `null`(): UnsafeRawIsolatePtr = nullValue()
 ```
 
-**Evidence.** Discovered and verified in `v8-kotlin` (PR #121, commit `4be0411`)
-on `UnsafeRawIsolatePtr.null()` (`Isolate.kt`) and
-`PropertyCallbackArguments.this()` / `FunctionCallbackArguments.this()` (`Function.kt`).
+**Evidence.** Discovered and independently verified in `v8-kotlin` ([PR #121](https://github.com/KotlinMania/v8-kotlin/pull/121), merged to `main` at `4be04116172bd955580511da3ab264eb69797c00`; retained step logs in `/Users/sydney/.gemini/antigravity/brain/035cfd35-895c-497a-927a-3af4da50a6b1/.system_generated/steps/`):
+- **Retained bridge snippet & compiler failure (Step `1878` & [`steps/1874/output.txt`](file:///Users/sydney/.gemini/antigravity/brain/035cfd35-895c-497a-927a-3af4da50a6b1/.system_generated/steps/1874/output.txt), `SHA256: e197fb6d905f6d523b6d18145c57fa9ad519f200d5566aa04c61c565c0f8d22c`):** Generated `V8.kt:12310-12315` emitted `val _result = run { __self.null() }`, failing `compileSwiftExportMainKotlinMacosArm64` at `V8.kt:12313:19` (`Cannot infer type for type parameter 'R'`) and `V8.kt:12313:32` (`Reference has a nullable type 'Nothing?'` / `No receiver can be passed to this function or property`).
+- **Source locations:**
+  - `src/common/commonMain/kotlin/io/github/kotlinmania/v8/Isolate.kt` lines `83, 85`: `` internal fun `null`(): UnsafeRawIsolatePtr = nullValue() `` paired with `public fun nullValue(): UnsafeRawIsolatePtr = UnsafeRawIsolatePtr(null)`.
+  - `src/common/commonMain/kotlin/io/github/kotlinmania/v8/Function.kt` lines `127, 129` (`PropertyCallbackArguments`) and lines `179, 181` (`FunctionCallbackArguments`): `` internal fun `this`(): Object = thisValue() `` paired with `public fun thisValue(): Object`.
+- **Qualification:** This preserves the public operations for Kotlin and Swift consumers via an explicit **project-specific public spelling migration** (`nullValue()` / `thisValue()`); it is **not** a repair of the Swift Export bridge generator itself and must **not** be cited to justify hiding public APIs without a public replacement. The Syn producer owner received the exact regression evidence and recorded backticked-keyword escaping in [`kotlin-swift-export-tooling/verification/UPSTREAM_ISSUES.md`](file:///Volumes/stuff/Projects/kotlinmania/kotlin-swift-export-tooling/verification/UPSTREAM_ISSUES.md) (local documentation only; no external upstream issue was filed).
 
+<a id="16-public-mutablemap--mutableset--mutablelist-properties-trigger-global-ktypewkotlincollectionsmutableset-already-exists-during-static-linking"></a>
 ### 16. Public `MutableMap` / `MutableSet` / `MutableList` properties trigger `Global 'ktypew:kotlin.collections.MutableSet' already exists` during static linking
 
 **Symptom.** `linkSwiftExportBinaryDebugStaticMacosArm64` fails during LLVM
@@ -2054,23 +2054,22 @@ source code, exposing a public `MutableMap<K, V>` property on any public class
 (for example, `val slots: MutableMap<K, V>`) causes Swift Export to bridge
 `kotlin.collections.MutableMap` in `KotlinStdlib.kt`. That in turn transitively
 bridges `MutableMap.entries` and `MutableMap.keys` as
-`kotlin.collections.MutableSet`, which collides with Kotlin/Native's
+`kotlin.collections.MutableSet` (`KotlinStdlib.kt:20` `@file:BindClassToObjCName(kotlin.collections.MutableSet::class, ...)` plus reverse `entries`/`keys` bridges at `KotlinStdlib.kt:341, 351`), which collides with Kotlin/Native's
 `ObjCExport` writable type-info globals (`ktypew:kotlin.collections.MutableSet`)
 when linking the static archive.
 
 **Fix.** Inspect `build/SwiftExport/macosArm64/Debug/files/<Module>/<Module>.swift`
 for `ExportedKotlinPackages.kotlin.collections.MutableMap` (or `MutableSet` /
 `MutableList`) to pinpoint the declaration pulling mutable stdlib collections
-into the bridge, and either scope that property/function to `internal` (if it is
-an internal storage detail) or expose an immutable `Map<K, V>` / `Set<T>` /
-`List<T>` view on the public surface.
+into the bridge. Check upstream Rust visibility first: if the declaration is
+genuinely crate-private (`pub(crate)` or private in `tmp/`), scope it to
+`internal`; if it is genuinely part of the upstream public API, evaluate a reviewed migration to an immutable `Map<K, V>` / `Set<T>` / `List<T>` view plus explicit typed mutation methods rather than removing public mutation capabilities.
 
-**Evidence.** Discovered and verified in `v8-kotlin` (PR #121, commit `4be0411`),
-where `IsolateAnnex.slots: MutableMap<TypeId, RawSlot>` in `Isolate.kt`
-triggered `Global 'ktypew:kotlin.collections.MutableSet' already exists` during
-`linkSwiftExportBinaryDebugStaticMacosArm64`; scoping `slots` to `internal val`
-eliminated the `MutableMap` / `MutableSet` stdlib bridge emission and allowed
-`embedSwiftExportForXcode` and `swift test` to link and pass cleanly.
+**Evidence.** Discovered and independently verified in `v8-kotlin` ([PR #121](https://github.com/KotlinMania/v8-kotlin/pull/121), merged to `main` at `4be04116172bd955580511da3ab264eb69797c00`):
+- **Retained failure log ([`steps/1904/output.txt`](file:///Users/sydney/.gemini/antigravity/brain/035cfd35-895c-497a-927a-3af4da50a6b1/.system_generated/steps/1904/output.txt), `SHA256: 4eba8703b0e74c84a6b899d252aa2a2d6e05b3fbb722c9b0ed1334bf8767ceaf`):** `KotlinStdlib.kt:20` (`BindClassToObjCName` on `MutableSet`) + reverse `entries`/`keys` bridges at `KotlinStdlib.kt:341, 351` triggered `Global 'ktypew:kotlin.collections.MutableSet' already exists`.
+- **Upstream Rust parity:** `src/common/commonMain/kotlin/io/github/kotlinmania/v8/Isolate.kt:97` (`internal val slots: MutableMap<String, Any> = mutableMapOf()`) on `class IsolateAnnex internal constructor(...)` corresponds to upstream Rust `tmp/v8/src/isolate.rs:1899` (`pub(crate) struct IsolateAnnex`) and its private field `slots: HashMap<TypeId, RawSlot, BuildTypeIdHasher>` at line `1901`. Making `slots` `internal` is therefore faithful crate-private visibility alignment, **not** hiding a public upstream Rust API.
+- The Syn producer owner received the exact regression evidence and recorded the `ktypew:kotlin.collections.MutableSet` duplicate-global symbol collision in [`kotlin-swift-export-tooling/verification/UPSTREAM_ISSUES.md`](file:///Volumes/stuff/Projects/kotlinmania/kotlin-swift-export-tooling/verification/UPSTREAM_ISSUES.md) (local documentation only; no external upstream issue was filed).
+- **Build-mode and test-count qualification on `v8-kotlin` (`4be04116172bd955580511da3ab264eb69797c00`):** Passing Step `1942` ([`steps/1942/output.txt`](file:///Users/sydney/.gemini/antigravity/brain/035cfd35-895c-497a-927a-3af4da50a6b1/.system_generated/steps/1942/output.txt), `SHA256: ee9995f8033abadf5fe5ee135617c0207ed80ec7370a6abab75a114871240228`) executed **1 Swift Testing test (`testSwiftModuleLoads`, passed)** exercising real `PropertyAttribute`, `PropertyFilter`, `HandlerFlags`, `MicrotasksPolicy`, and `version` operations (despite XCTest's separate `0` summary). However, retained `.build/arm64-apple-macosx/debug/description.json` (`SHA256: 8928e61883026d1a103582e9c599ba389f804abd5a1f077bea29b814da4c0d92`) and `v8-kotlin/build.gradle.kts` (`lines 370–374, 1389, 1474`) confirm that `v8-kotlin` disabled generated Kotlin bridge `-Werror`, rewrote `swift-tools-version: 6.0` $\to$ `5.9`, and compiled all Swift targets **without `-warnings-as-errors`** (see item 5 at the end of this document).
 
 ## Reproducing the isolated Kotlin 2.4.20 Swift bridge repair (2026-10-20)
 
@@ -2189,7 +2188,7 @@ Preparation refuses unexpected source state; do not overwrite a previous run or 
 
 `isolation.init.gradle` sets layout.buildDirectory before project configuration, selects only the verified exporter on the original compiler worker classpath, redirects Node/Yarn locks and SwiftPM dependency checkout paths, and rejects declared task outputs outside the artifact root. Gradle, Konan, Kotlin persistent state, Java temporary/user/IDE directories, Android user/AVD state, Swift/Clang module caches, npm/Yarn caches and all products are isolated. `native-sdk/` and `konan-data/` are owned input copies. The init script removes only the known appended GenerateSPMPackage action that rewrites generated source/manifest; the real generation action remains. Preflight observed StandardTaskAction plus AbstractTask$TaskActionWrapper. The later action receipt captured a mutable action list after mutation, so its original_actions field is incomplete; the preflight inspection and removed-wrapper field are the evidence for the two-action starting state.
 
-The strict Swift build uses `strict-swift.xcconfig` with warnings as errors. `run-real-swift-tests.rb` invokes the existing shared `swift-test-harness` with artifact-local SwiftPM scratch/package/config/security/module paths, Swift 6 and `-Xswiftc -warnings-as-errors`, targeting macOS ARM64 15.0. It replaces the outer smoke runner's nested Gradle invocation, retaining the real embed dependency and six real test bodies. No generated output was patched to force a pass.
+The strict Swift build uses `strict-swift.xcconfig` with warnings as errors. `run-real-swift-tests.rb` invokes the existing shared `src/swift/swift-test-harness` with artifact-local SwiftPM scratch/package/config/security/module paths, Swift 6 and `-Xswiftc -warnings-as-errors`, targeting macOS ARM64 15.0. It replaces the outer smoke runner's nested Gradle invocation, retaining the real embed dependency and six real test bodies. No generated output was patched to force a pass.
 
 Observed results:
 
@@ -2471,7 +2470,10 @@ Actual enum execution80224 preserved all six cases and added explicit Empty(rawV
 
 Read-only hosted correlation: OpenTelemetry Appender Tracing run39531269242, head9f454783dd88e0da231474c21197e15c50ea5623, Swift job118997464324 fails the known RuntimeSupport implementationOnly/library-evolution and wrapped:KotlinBase Sendable diagnostics. Its actual runtime frontend uses Swift6/Werror. The later IDERunDestination empty-platform/multiple-AnyMac warnings are separate from those compiler errors; this log does not establish a destination-selection defect or justify a template workaround. Diagnosis receipt SHA256 **77dcc44ca2bee956c656379b7ef0595e6b53e8d63df0d1816b1dc7e483d09ada** is under automation-artifacts/2026-10-20-syn-isolated-library-validation/opentelemetry-ci-39531269242. No repository edit, CI restart or Iris interaction was performed.
 
-### Concrete production delivery proposal and official artifact inspection
+### Concrete production delivery proposal and official artifact inspection (Historical `DELIVERY.md` snapshot-break checkpoint — superseded by `DELIVERY_CURRENT.md`)
+
+> [!NOTE]
+> **Historical checkpoint — superseded by [`DELIVERY_CURRENT.md` (`70d733a`)](#consolidated-api-preserving-delivery-reference-70d733a--delivery_currentmd-and-procmacro2-mixed-mode-validation-3d8718c):** The earlier `DELIVERY.md` proposal below assumed that removing `KotlinError.wrapped` (the snapshot-break candidate) was required. That assumption is **superseded** by the validated API-preserving closure (`exporter 32f6c1ac...` + `header 99186d1d...` at `db24b93` / `70d733a`, documented in `syn-kotlin/verification/swift-exporter-patches/syn-library/DELIVERY_CURRENT.md`, SHA256 `92110deb7f5af5a5020afd4e1b9449f2d4e5ba8bbd110ef97048091eee039744`), which preserves `public var wrapped: KotlinBase` without an API break. Do not treat `KotlinError.wrapped` removal as mandatory.
 
 Read-only Central inspection on 21 October 2026 found latest non-prerelease 2.4.21 and latest preview 2.5.0-Beta1. Actual published 2.4.20, 2.4.21 and 2.5.0-Beta1 artifacts all retain the implementation-only bridge import and KotlinError.wrapped:KotlinBase storage. Central SHA1 checksums were verified and artifact/resource SHA256 values recorded. The preview additionally consumes wrapped in reverse-error identity paths, so the 2.4.20 String-snapshot resource is not a drop-in upgrade for it. No preview compiler or consumer build was run. Exact evidence is production-delivery/official-artifact-inspection.json under the existing Syn isolated-validation artifact root, SHA256 **f9f9111f8f00706e85890bc7b4934c1ea9d481f60571c0c4866e5a8a5058b835**. The index lists no examined official compatible release containing the tested repair; this is not an all-historical-versions claim.
 
@@ -2549,7 +2551,10 @@ The retained runners use the existing Gradle9.8.0 launcher, offline published de
 
 This result expands the delivery closure beyond an exporter-only component. It does not authorize installed compiler/SDK replacement, production adoption, external submission or publication. The intentional removal of mutable KotlinError.wrapped, arbitrary reverse-callback ownership gap and original22 suite remain separate. AWS/OpenTelemetry each require exact-head strict compilation and nonzero actual behavioral tests; these five fixture passes are not their acceptance. Iris's active OpenTelemetry checkout/build ownership remains preserved. Reported SDK/semantic-conventions matrix job labels and the base OpenTelemetry publication predating strict configuration do not establish strict Swift or emulator/QEMU runtime coverage without actual test reports.
 
-### Actual Syn six-case strict validation and KotlinError compatibility reference (3364aa7)
+### Actual Syn six-case strict validation and KotlinError compatibility reference (3364aa7 — historical checkpoint before 32f6c1ac execution)
+
+> [!NOTE]
+> **Historical checkpoint — item 2 (`dbfc468a` "prepared / unbuilt") was subsequently built and verified at [`db24b93`](#api-preserving-kotlinerror-mixed-mode-validation-exporter-32f6c1ac--header-99186d1d-durable-ref-db24b93) and [`70d733a`](#consolidated-api-preserving-delivery-reference-70d733a--delivery_currentmd-and-procmacro2-mixed-mode-validation-3d8718c):** At commit `3364aa7`, only the API-breaking snapshot candidate (`11da4d91...`) had been executed while the source-compatible `KotlinError.wrapped` resource (`dbfc468a...`) was still prepared/unbuilt. The source-compatible option was subsequently packaged as exporter `32f6c1ac5f137a204bdcaca192b0e59a9999f72d9c549ea0018b6d5fe77b797e` + header `99186d1dd029a8ba5b66dae390a3aec0d6d0e5293eff641d85daab5e212723c3` and passed 6/6 Syn tests, 5/5 Native-backed legacy `KotlinError.wrapped` tests, and 3/3 ProcMacro2 tests under strict mixed-mode `-warnings-as-errors`. Preserve the `11da4d91` negative client proof (`69114`) below as historical API-break evidence.
 
 Syn's compatibility reference is committed and pushed at **3364aa7a3ddb76aea2357f0329c367365bf796b1** in `syn-kotlin` PR #166 (`syn-kotlin/verification/swift-exporter-patches/syn-library/KOTLIN_ERROR_COMPATIBILITY.md`, SHA256 **e6af35e078d3addac6a6fbf94216b6654eb845664833d303b554389749528a78**; `compatibility-evidence.json`, SHA256 **02ea8fd87ed15bb6b01d76d53931f0634979deca4084105bab1d40abccbaf184**). Keep the two candidates strictly distinct:
 
@@ -2568,6 +2573,7 @@ Syn's compatibility reference is committed and pushed at **3364aa7a3ddb76aea2357
    - Shared producer ownership remains `syn-kotlin`; do not duplicate the unchanged language-mode comparison. The exporter JAR alone cannot deliver the required `KotlinBase.h` Native ownership header.
    - Do not present an API break or a new compiler product coordinate as the sole or authorized route. Neither the scoped Syn six-case pass nor this prepared source-compatible option establishes `async-trait-kotlin` or `openssl-sys-kotlin` consumer acceptance or clears their Kanban cards.
 
+<a id="api-preserving-kotlinerror-mixed-mode-validation-exporter-32f6c1ac--header-99186d1d-durable-ref-db24b93"></a>
 ### API-preserving KotlinError mixed-mode validation (exporter 32f6c1ac + header 99186d1d, durable ref db24b93)
 
 Syn's consolidated compatibility reference is clean and pushed at **db24b934e8db9b0d843a83f3902d9db057e65e67** on `syn-kotlin` PR #166 (`syn-kotlin/verification/swift-exporter-patches/syn-library/KOTLIN_ERROR_COMPATIBILITY.md`, SHA256 **cf633dcb167bca214b2d33e248d6a640a3b60c63cd43a2474b61b1a685627022**; `legacy-api-results.json`, SHA256 **025a82079a034e77eccf73293e8ba2b5f4828527eac47fc277a80cf51bd9b4fa**; retained original receipt `automation-artifacts/2026-10-21-syn-legacy-error-validation/verified-result.json` with identical SHA256 **025a82079a034e77eccf73293e8ba2b5f4828527eac47fc277a80cf51bd9b4fa**; and the five executed fixture bodies in `LegacyErrorTests.swift` committed alongside that reference). All earlier negative language-mode matrices and the snapshot candidate's API-break evidence remain preserved:
@@ -2588,6 +2594,7 @@ Syn's consolidated compatibility reference is clean and pushed at **db24b934e8db
    - Scope remains **source-compatible mixed-mode validation**. It provides **no** precompiled binary-old-client ABI guarantee, **no** exported `Throwable` subtype/cause/`catch` round-trip guarantee, **no** arbitrary cross-actor safety guarantee, **no** automatic `Array` lowering repair, **no** arbitrary reverse-callback repair, **no** `aws-kotlin` or `libc-kotlin` acceptance, **no** `async-trait-kotlin` or `openssl-sys-kotlin` consumer acceptance, **no** full-KMP gate, and **no** all-module Swift 6 guarantee.
    - All producer sessions and grants have returned. No production policy change, adoption, Actions dispatch, version bump, merge, publication, or new tooling product is authorized by these results. Do not promote this across the fleet or clear unrelated consumer cards.
 
+<a id="consolidated-api-preserving-delivery-reference-70d733a--delivery_currentmd-and-procmacro2-mixed-mode-validation-3d8718c"></a>
 ### Consolidated API-preserving delivery reference (70d733a / DELIVERY_CURRENT.md) and ProcMacro2 mixed-mode validation (3d8718c)
 
 Syn's current delivery reference is clean and pushed at **70d733ae43bfb25c06b74523bc112b52efcc8706** on `syn-kotlin` PR #166 (`syn-kotlin/verification/swift-exporter-patches/syn-library/DELIVERY_CURRENT.md`, SHA256 **92110deb7f5af5a5020afd4e1b9449f2d4e5ba8bbd110ef97048091eee039744**; independent ProcMacro2 downstream review `syn-kotlin/verification/swift-exporter-patches/syn-library/downstream-independent-review.json`). All historical snapshot API-break evidence (`11da4d91a1985c1e079e5b363ad33a1404fbd223d702131d19439446c01ba555` + `client-result.json` `1674b235aef595556643757a4e7fa0a65e38c99ec9a5c62b81cf9e2a963a4d74`) and earlier negative language-mode matrices remain preserved, while `DELIVERY_CURRENT.md` supersedes the old snapshot-break delivery proposal so accepting `KotlinError.wrapped` removal is **not** presented as mandatory:
@@ -2609,4 +2616,184 @@ Syn's current delivery reference is clean and pushed at **70d733ae43bfb25c06b745
      3. **Explicit tool-only `swiftExportClasspath` selection** with locked immutable version/checksum, preserving real published KMP product dependencies (no `mavenLocal`, source substitution, JetBrains namespace impersonation, or cache overwrites).
      4. **Explicit dependency (Swift 5) vs consumer (Swift 6) language-mode configuration** with both Swift `-warnings-as-errors` and Native `-Werror` intact, generated APIs preserved, and the generated `PackageTests` runner qualified separately.
      5. **Licensing, notices, and Rust-free package contents:** The experimental 6,263-entry archive contains zero Rust/Cargo entries (`RELEASE_CONTENTS.md`), but currently lacks license/notice entries; any redistributable release requires verified upstream/bundled license notices, modified-file attribution, SBOM/provenance, and a fresh audited archive hash after notice additions.
-   - **Exact HELD actions and scope limits:** Creating/publishing/adopting a custom immutable KotlinMania tooling product plus project-local Native-header setup mechanism—or submitting patches upstream and awaiting a verified official Kotlin release—remain **HELD** decisions. Scope of this mixed-mode proof does **not** extend to all-module Swift 6 dependency compilation, `Array` lowering, arbitrary reverse-call ownership, `aws-kotlin`, `libc-kotlin`, `async-trait-kotlin`, `openssl-sys-kotlin`, or full-KMP acceptance. All resources and sessions have returned; no new product, CI dispatch, publication, adoption, or build is authorized by this reference.
+   - **Exact authorization, deterministic two-build reproducibility, SDK helper verification, Maven Central publications (`io.github.kotlinmania:swift-export-embeddable:2.4.20-km.1`, `io.github.kotlinmania:proc-macro2-kotlin:0.1.7`, `io.github.kotlinmania:syn-kotlin:0.4.0`) & legitimate-dependency-edge downstream adoption (`KotlinMania/kotlin-swift-export-tooling`, 2026-10-21):**
+     - **Published release, green CI runs & immutable handoff receipt (`published-handoff-2.4.20-km.1.json`):**
+       - Repository: [`https://github.com/KotlinMania/kotlin-swift-export-tooling`](https://github.com/KotlinMania/kotlin-swift-export-tooling), source/tag **`3687a03e783c3f7215c431dc4600314a64678761`**, release [`https://github.com/KotlinMania/kotlin-swift-export-tooling/releases/tag/v2.4.20-km.1`](https://github.com/KotlinMania/kotlin-swift-export-tooling/releases/tag/v2.4.20-km.1).
+       - Green CI runs: PR CI [`39590144174`](https://github.com/KotlinMania/kotlin-swift-export-tooling/actions/runs/39590144174), exact-`main` CI [`39591983416`](https://github.com/KotlinMania/kotlin-swift-export-tooling/actions/runs/39591983416) (`main_native_swift_receipt_sha256`: **`6f97378c016801c1c2da0116750c81a78c2a4353c346bc76ee9299c3b034a1fd`**), and release/Maven Central retrieval CI [`39594386832`](https://github.com/KotlinMania/kotlin-swift-export-tooling/actions/runs/39594386832) (`retrieval_receipt_sha256`: **`ee3ed221eecccd1bd2dd78ece8470eefa163bc07e2d2318079502fb12cac37b1`**, `resolved_worker_receipt_sha256`: **`b17aa63531ff3430e296a335b4b92b6c92b55d93d63068a913270cc9f98176a5`**, signing public key fingerprint: **`1B07CFB6CD172EF8B1E078A7BC3EFBDB5650D775`**).
+       - Immutable handoff receipt: [`automation-artifacts/2026-10-21-swift-tooling-release/published-handoff-2.4.20-km.1.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-swift-tooling-release/published-handoff-2.4.20-km.1.json) (`SHA256: 1a4499a7b5c2d57517c565c486bdd184b784d526b7c64aace7be8143ad23d363`).
+       - All **6 published & independently retrieved Maven Central files** at `https://repo.maven.apache.org/maven2/io/github/kotlinmania/swift-export-embeddable/2.4.20-km.1/`:
+         - `swift-export-embeddable-2.4.20-km.1.jar`: **`e1b871c93dd9556fb7235cd05f70b3c2bc7d32f2cb1b69f1d9161918fd088f3a`** (identical across clean builds `rebuild-d` and `rebuild-e`; kept strictly distinct from earlier patched-JAR diagnostic component `32f6c1ac5f137a204bdcaca192b0e59a9999f72d9c549ea0018b6d5fe77b797e`)
+         - `swift-export-embeddable-2.4.20-km.1.pom`: **`a149229ad82bb239bbe39419948d43b9ab37cb9f6f7e0f9117c762504e841bf8`** (resolving all **16 worker components** in `b17aa635...` **without** a duplicate official `org.jetbrains.kotlin:swift-export-embeddable`)
+         - `swift-export-embeddable-2.4.20-km.1-sources.jar`: **`201b896f4aa305840dbe82196af4d6d85edd84cd04c3303e3da24c2ff0efc714`**
+         - `swift-export-embeddable-2.4.20-km.1-javadoc.jar`: **`e9f4031419d4223ab17106996f2f57f728cda652fe2a16c2af89b634d7d0569e`**
+         - `swift-export-embeddable-2.4.20-km.1-sbom.json`: **`a39d1122bcb85b4ed496a93b3b6c021bf885e52800d01a3a56e3d78c22318f80`**
+         - `swift-export-embeddable-2.4.20-km.1-native-sdk-helper.zip`: **`791b07cdd195008ad46f182693e3316747530fcb0b765478cb0201ac23cb2fb2`** (packaging `scripts/prepare_native_sdk.py` `c5a6f22b55cebaa21eef856cded66210b1dde4bc98ccb69046a2d498c6df1775` and `patches/KotlinBase.h.patch` `86295c6ad02441d080f8136dc4f5cb8dd0ed33f66aeff9caf271aa2d51f291fe`)
+     - **Project-local Native SDK helper proofs & required `-Xauto-cache-dir=<owned build output>` (preserved separately):**
+       1. **Earlier `9,719`-file project-local SDK helper validation (used by `ProcMacro2` session `26558`):** Real execution produced `/Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-swift-tooling-release/sdk-helper-validation/native-sdk` across **`9,719` files**, modifying **only** `konan/swift_export/kotlin_runtime/KotlinBase.h` to `99186d1dd029a8ba5b66dae390a3aec0d6d0e5293eff641d85daab5e212723c3` while leaving all Native binaries and the installed source SDK untouched (`installed_source_modified: false`). Receipt: [`automation-artifacts/2026-10-21-swift-tooling-release/sdk-helper-validation/receipt.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-swift-tooling-release/sdk-helper-validation/receipt.json) (`SHA256: e9caac5c120f889268fc4c9ea216cdb5bfdac5cf7e5c0610ca5688abf27d259c`). **Provenance qualification:** In this earlier run, the helper script source hash (`/Volumes/stuff/Projects/kotlinmania/kotlin-swift-export-tooling/scripts/prepare_native_sdk.py`, `SHA256: c5a6f22b55cebaa21eef856cded66210b1dde4bc98ccb69046a2d498c6df1775`) was **observed AFTER execution**, not frozen beforehand, whereas the SDK creation receipt (`e9caac5c...`) was frozen prior to consumer execution.
+       2. **Pre-publication `40,932`-file packaged-helper validation with pre-execution frozen hashes:** Candidate helper ZIP (`distribution-a/swift-export-embeddable-2.4.20-km.1-native-sdk-helper.zip`, `SHA256: e7628656305829d8664329cdb95f8167b667b6c997a91eac51b16add597d8237`) was extracted and its helper/source/patch hashes (`prepare_native_sdk.py` `c5a6f22b55cebaa21eef856cded66210b1dde4bc98ccb69046a2d498c6df1775`, `inputs.lock.json` `6d24fd4210e2e835c78f189e2191bbdf3309f4b6d432abaa8d860a9134923ea9`, `KotlinBase.h.patch` `86295c6ad02441d080f8136dc4f5cb8dd0ed33f66aeff9caf271aa2d51f291fe`) were **frozen BEFORE execution** in [`automation-artifacts/2026-10-21-swift-tooling-release/packaged-helper-validation/frozen-before-execution.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-swift-tooling-release/packaged-helper-validation/frozen-before-execution.json) (`SHA256: c702f7c499cd86a95dbaaec422e5156116768955839431ccf80d4636b23a4ffa`). Executed against the official Maven SDK archive (`SHA256: b70d4fd2855fdb054fc9604beaa7de83c18d786454ae948de72a226e81f07dc8`, **`40,932` input files**, `unchanged_file_count: 40931`), **only** `konan/swift_export/kotlin_runtime/KotlinBase.h` changed to `99186d1dd029a8ba5b66dae390a3aec0d6d0e5293eff641d85daab5e212723c3`, with `unchanged_native_binaries: true` and `installed_source_modified: false` ([`automation-artifacts/2026-10-21-swift-tooling-release/packaged-helper-validation/sdk-audit.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-swift-tooling-release/packaged-helper-validation/sdk-audit.json), `SHA256: 9efd1fd9d66e226bdf5fd129310ca0da2be1a1e46c140515be832165a0252f4e`).
+       3. **Published helper ZIP (`791b07cd...`) & exact-`main` CI acceptance (`6f97378c...`) with `KotlinNativeLink` `-Xauto-cache-dir`:** During SDK preparation against the `40,932`-file official SDK (`b70d4fd2...`), the helper modifies **one** original SDK file (`KotlinBase.h` `14390b9a...` $\to$ `99186d1d...`), leaving **`40,931` files unchanged**. In exact-`main` CI run [`39591983416`](https://github.com/KotlinMania/kotlin-swift-export-tooling/actions/runs/39591983416) (`6f97378c016801c1c2da0116750c81a78c2a4353c346bc76ee9299c3b034a1fd`), configuring `tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinNativeLink>().configureEach { val cache = layout.buildDirectory.dir("native-auto-cache/$name"); toolOptions.freeCompilerArgs.add(cache.map { "-Xauto-cache-dir=${it.asFile.absolutePath}" }) }` ([`kotlin-swift-export-tooling/README.md:45-58`](file:///Volumes/stuff/Projects/kotlinmania/kotlin-swift-export-tooling/README.md#L45-L58)) ensured that cold dependency auto-cache generation during linking never wrote into `$PREPARED_NATIVE_SDK/klib/cache`; **after preparation**, all **`40,932` prepared SDK input files** remained unchanged across the complete Native build/link/embed and `3/3` unchanged `ProcMacro2` Swift test execution (`12` dependency-mode-5 + `2` authored-mode-6 + `2` generated-runner-no-explicit-mode frontend records, all with `-warnings-as-errors` and `arm64-apple-macosx15.0`).
+     - **Independent `ProcMacro2` pre-publication release-candidate validation (`session 26558`, clean `3d8718c2412be6aa99175ab88663edec8dbfa6db`):** Using release candidate `e1b871c9...` + the `9,719`-file helper SDK (kept strictly distinct from earlier diagnostic session `33903` using `32f6c1ac...`), Native main/bridge/static ARM64 link/embed and `swift test` exited `0` (`native_and_swift_exit: [0, 0]`) and all **3 unchanged named Swift cases** (`tokenStreamParsingAndFormatting`, `tokenStreamParseFailure`, `literalAndPunctExport`) executed and passed once (`failures: 0`, `skips: 0`). Across **16 actual product/test frontends** (`configuration_frontends: 2` separate), `12` dependency records across 6 modules compiled in explicit **Swift 5**, `2` authored `SwiftTestHarnessTests` records compiled in explicit **Swift 6**, and `2` generated `SwiftTestHarnessPackageTests` runner records compiled without an explicit mode flag (`modes: ["None"]`, `generated_runner_explicit_mode: false`), with **all 16 enforcing `-warnings-as-errors` and `arm64-apple-macosx15.0`** and Native `-Werror` retained. All `282` public declaration records and same-version C-header guards passed (`// swift-tools-version: 5.9` retained). Receipt: [`automation-artifacts/2026-10-21-proc-macro2-release-e1b871c/verified-result.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-proc-macro2-release-e1b871c/verified-result.json) (`SHA256: d3efd67db7e934bc08c3009f21e28028d066c9ec3726d2b8e7982eafa2e3577e`; pinning `request.json` `b694d60bd5d1fae2b5541de6baf92980382ee9e37582ac0641d35db3e255423f`, `result.json` `3b1a9a1c31b9c508fc5dae56d0c5db778b9ead1db04b861d1d900caee8efe208`, `source-pins.json` `812164f95def7f7a88d1bb2f78b39a98580a6699ed5cc8523d78c2dc67111bf7`, `producer-inputs.json` `b83f1754f84e7520df4369195379db1feeebdd21b41691d0f0d1a02a23b9c0bf`, `sdk-pins.json` `5e08bc52d5dda2a80b8351a1281708a77ad6a48a2165f4beb0bd79fc8e5c98fd`, `compiler-classpath.json` `69014c298668d54c47cefc866c7d5ab9325b07a6384ecef82f3b862b6fc0b420`, `recipe-pins.json` `8eeb456a9ab277f786fd02714d649cb44b58e08ec76628929746538ba6e6c783`, `generated-inputs.json` `4a84db0df722397b850979351de62ccef10006cab5ff93934a72a506ca57a709`, `logs/gradle.log` `d22699d197d0b5b7bc239f589583068b1800facf4f91434422c920ef71c1dd16`, `logs/swift.log` `3c3eeee3a8d4041ab51daf0a4c12e00b76535db1510b9bd4efc0a4f5ead88bbf`); Syn independent review SHA256: **`73f7786053078f88de249ca517850768a4b4c5dbbcec02fb8cea1742094c38ac`**.
+     - **Published `io.github.kotlinmania:proc-macro2-kotlin:0.1.7` (`80e3e1a7...`) & `io.github.kotlinmania:syn-kotlin:0.4.0` (`94d99bde...`) releases and legitimate-dependency-edge downstream adoption:**
+       1. **Published `proc-macro2-kotlin:0.1.7` ([`verified-handoff.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-proc-macro2-central-0.1.7/verified-handoff.json) `SHA256: 8bd790091d5497cbfefef868cda860a7ceacb6c89ca85fe73606a951d6414519`):** Tag/source [`80e3e1a7ce0106f2eca66b4e3893c6dc07e16c4c`](https://github.com/KotlinMania/proc-macro2-kotlin/releases/tag/v0.1.7) ([PR #103](https://github.com/KotlinMania/proc-macro2-kotlin/pull/103), PR CI [`39601562312`](https://github.com/KotlinMania/proc-macro2-kotlin/actions/runs/39601562312) green, exact-`main` CI [`39602916681`](https://github.com/KotlinMania/proc-macro2-kotlin/actions/runs/39602916681) `12/12` green with `793` KMP + `3` Swift executions, publication CI [`39604506913`](https://github.com/KotlinMania/proc-macro2-kotlin/actions/runs/39604506913) where accepted Central deployment `920dae47-341f-4722-a294-479a89459a8f` timed out only during status polling after `PUBLISHING` `120/120` with no repeat upload, qualified in [`publication-timeout.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-proc-macro2-central-0.1.7/publication-timeout.json) `6caea44c97449270d195a2413aa2d3ce99b3cd41ff143cc7d3cceecbc80ece20`; [`published-metadata.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-proc-macro2-central-0.1.7/published-metadata.json) `42d74e06d8f2fa98d86fcfa5e9e5568b2d0a205b137de19d56b4af1cfa8c1a36`, [`signature-verification.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-proc-macro2-central-0.1.7/signature-verification.json) `c024d08409c9a1075a729ef2fe88d8d737a3902ad331ea85f2ebd7fae1c95169`, [`explicit-return.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-proc-macro2-central-0.1.7/explicit-return.json) `30997757299ef5dcbd23ed6dcfc322d7f80923d1bde7bcff6a4516da4b5b2c95`; `proc-macro2-kotlin-0.1.7.module` `f519acc1fb3b7628aad84581b07ad0a409f9cf0d083140b8db2a32a84b2749f5`, `.pom` `bc8a9215b2c280589280964c43da47d8f6b1eec4cbb0bdebcb1c4641f57745c7`, `-android-0.1.7.module` `cdc93d2355fd44c07d75af057726b66ffbb69f025f7779f1323be99fe59c59fc`, `-android-0.1.7.pom` `575e873725864553f3e501274b7f7ed6c3e8d4c0b5bc85f4fd002758d8d8a2bd`, `-android-0.1.7.aar` `cfad6973e50765bb8d15a249c8c5e3023eb8e9b41447b5664e26e0b48445bd33`), selecting published `io.github.kotlinmania:proc-macro-kotlin:0.1.4` (`proc-macro-kotlin-0.1.4.module` `c19a2c9fd36a19518dd360bfc21f89b6a8dc99818f4b227be964bfe382da9223`, `-android-0.1.4.module` `e46d349c80725f08bd82ba82bd9d48d75514add36433c237ff4802904a08dbbe`, `-android-0.1.4.aar` `864cbedbafdf952aac7737d843468f18771863cd6efc73d6f6ef7d8977a3933d`, `classes.jar` `0aa3fa7422cbe9f17640be4f0ff1c77b770228dc2099fa66c9c6b0a6db02d403` relocating bundled `ApiStatus` classes under `io/github/kotlinmania/procmacro/vendored`) and passing **3/3 unchanged Swift cases** (`tokenStreamParsingAndFormatting`, `tokenStreamParseFailure`, `literalAndPunctExport`, `0` failures/skips) under dependency mode `5` (`-warnings-as-errors`), authored consumer mode `6` (`-warnings-as-errors`), and Native bridge `-Werror` (with the generated `PackageTests` runner separately qualified) plus **2/2 independent public Central consumer cases** (`parseFailureRetainsDiagnostic`, `tokenValuesSurvivePublishedBoundary`, `0` failures/skips, `gradle_exit: 0`, `consumer_resolution_sha256: 4bcef15cda4061986861905ea181dea76f5ab1e039bcb7870a0ce108e372ea5e`, [`consumer-v2-command.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-proc-macro2-central-0.1.7/consumer-v2-command.json) `72489226583e2a0245a9c5f880d57611fe716085ffb7101e195fe6c68c6d244c`, [`consumer-v2-exit.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-proc-macro2-central-0.1.7/consumer-v2-exit.json) `e89df0eae5ec7db81135aed16463968955c578bcc4f2ec43172eff351f080c17`, with explicit existing JDK 21 qualified after fresh-home preflight only discovered JDK 25).
+       2. **Published `syn-kotlin:0.4.0` (`verified-handoff.json` `SHA256: 450bb79064b17a7d5831f9c4ca241323df5db516c0573dc71301a21d1accd0f8`):** Tag/source [`94d99bde9aa9c785fb190f2f87e0b7f6b53693a6`](https://github.com/KotlinMania/syn-kotlin/releases/tag/v0.4.0) ([PR #166](https://github.com/KotlinMania/syn-kotlin/pull/166)), green PR final CI [`39611272033`](https://github.com/KotlinMania/syn-kotlin/actions/runs/39611272033) (`12/12`), green exact-`main` CI [`39616216695`](https://github.com/KotlinMania/syn-kotlin/actions/runs/39616216695) (`12/12`), and green release publication CI [`39620970747`](https://github.com/KotlinMania/syn-kotlin/actions/runs/39620970747) (Central deployment `e03f7c1e-93b3-4ace-a4d7-e8a5074e65e5`, `18` published components, `79` retrieved signed files under key `1B07CFB6CD172EF8B1E078A7BC3EFBDB5650D775`, `43` archives with zero frozen Rust/tmp sources, public `syn-kotlin-android-0.4.0.aar` `3aaabe825d1765c3d7431bb62519eeae524ac6aca8972b8941cb162f43d431b0`; [`verified-handoff.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-syn-release-preparation/proc-macro2-017/publication-v0.4.0/verified-handoff.json) pinning `retrieved-artifacts.json` `cefbcb2146ac98bc4b7c08d29e4a3c4491f31e73e9529dfaa993c2cc0bfa6cfa`, `signature-verification.json` `30b0b6dc42ef4f560d910334b5418000c0fd75dbce3f211d1623c08e8b3776db`, `public-metadata.json` `532ff294f8818d1156a97b5f618b5576ada2a2be8886e7067817887f3afee785`, `verified-public-consumer.json` `188a82aaea123975567d7102d93329fc689e9ae9be439f6e852c8ffd0d4fb548`, `repository-index.json` `2f3762ed8f293fc91a227379ed6388931cb08707fbce1521c1f24b35ec09a4d4`, and `workflow-raw.log` `2df90e563dc33654f80ec01d2f3c6e3418e376bd6339138cbb4fc18a7b1d9ca8`). Passed **6/6 unchanged Swift cases** (`0` failures/skips, `40,932` prepared SDK files unchanged) plus **3/3 fresh-cache public `AndroidHost` JVM consumer cases** (`parsedFileCrossesPublicationBoundary`, `typedTokenAdapterCrossesPublicationBoundary`, `diagnosticTokensCrossPublicationBoundary`, `0` failures/skips, `exit 0`, resolving `proc-macro2-kotlin:0.1.7` $\to$ `proc-macro-kotlin:0.1.4` from public Central and compiling against the Android API — scoped as an `AndroidHost` JVM + Android API compilation/execution proof, not device/emulator). *(Later `README.md`-only `main` commit `8c9147ea8f2c45de36de890ccf1a6a8de815a3d8` via [PR #167](https://github.com/KotlinMania/syn-kotlin/pull/167) leaves tag `94d99bde...` and compiler inputs unchanged; do not attribute the earlier release CI runs to that prose-only commit.)*
+       3. **Legitimate-dependency-edge & per-project acceptance rules:** Downstream repositories may adopt `2.4.20-km.1`, `proc-macro2-kotlin:0.1.7`, and `syn-kotlin:0.4.0` **only where they are legitimate project dependency or tool edges** (never `mavenLocal`, never source substitution, and never inventing a direct source dependency to force a transitive version), and each project owner must still run its own unchanged behavioral tests under dependency mode `5` (`-warnings-as-errors`), authored consumer mode `6` (`-warnings-as-errors`), and Native bridge `-Werror` (with the generated `PackageTests` runner separately qualified) before removing temporary warning/API workarounds.
+     - Scope of the validated mixed-mode proof (`32f6c1ac...` & `e1b871c9...` + `99186d1d...`) does **not** extend to all-module Swift 6 dependency compilation, `Array` lowering, arbitrary reverse-call ownership, `aws-kotlin`, `libc-kotlin`, `async-trait-kotlin`, `openssl-sys-kotlin`, or full-KMP acceptance. All resources and sessions have returned; no new CI dispatch, consumer edit, or build is authorized by this reference.
+4. **Complete downstream handoff receipt (`downstream-handoff.json` SHA256 `234f455a6571f5bf1222697fd66c2253a9a18f6c00e96f41e51ba7717a8a64fe`):**
+   - Path: `automation-artifacts/2026-10-21-syn-legacy-error-validation/downstream-handoff.json`.
+   - **Producer component:** `automation-artifacts/2026-10-21-syn-legacy-error-validation/legacy-api-swift-export-embeddable-2.4.20.jar` (`SHA256: 32f6c1ac5f137a204bdcaca192b0e59a9999f72d9c549ea0018b6d5fe77b797e`).
+   - **Separate project-local Native SDK input:** `automation-artifacts/2026-10-20-syn-isolated-library-validation/runtime-wrapper-corrected/native-sdk` (selected via public Gradle property `-Pkotlin.native.home=<prepared-sdk-copy>`, containing `konan/swift_export/kotlin_runtime/KotlinBase.h` `SHA256: 99186d1dd029a8ba5b66dae390a3aec0d6d0e5293eff641d85daab5e212723c3` with zero Native binary changes and zero shared/installed SDK writes).
+   - **Generated dependency manifest (`syn/build/SPMPackage/macosArm64/Debug/Package.swift`):** `SHA256: 072318fc3251ab8299eab9dd923c39771b23f4fe927bbb4b5b89364045a8ab7c` (`producer_tools_version: "5.9"`, `post_generation_source_rewrite: false`).
+   - **Pinned runner & verification files in `downstream-handoff.json`:**
+     - `syn/strict.xcconfig`: `410b1cfdb8edef8050c57818df28602309bff50634876c7c20713a4fddabb6ab` (`SWIFT_VERSION = 5`, `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES`, `GCC_TREAT_WARNINGS_AS_ERRORS = YES`)
+     - `syn/isolation.init.gradle`: `e92d9e1a9f6a4798346cbb5a4fe2c665feccc36cdb7a4007010e10f40b9dc889` *(Diagnostic-only init script: its `task.actions = actions.take(1)` on `*GenerateSPMPackage` prevents legacy repository post-actions from rewriting generated sources/manifests during isolated diagnostics and is **NOT** a supported production recipe.)*
+     - `syn/run-native.rb`: `7b775b624e937f151146698ab54cf416225bd5005cd26c2fc419ae06eac75d47`
+     - `syn/run-swift.rb`: `8df4fb587d3f59b4a68cc72a09fe23bfd44bdf8c4acab8e083b11e45daa7737a`
+     - `syn/actual-result-classification.json`: `fbe3755692aedbebe08d8bc43b85a09ee1da89fbd1ea18c1b27d2a90fc15db77`
+     - `package-audit.json`: `456f9d7f929c1bd3beb45357bd3fbfb5a2287751de06145337a722dd6d949159`
+     - `verified-result.json`: `025a82079a034e77eccf73293e8ba2b5f4828527eac47fc277a80cf51bd9b4fa`
+   - **Resolved 16-JAR worker classpath (`swiftExportClasspath`, never `commonMain`):**
+
+     | # | Worker Classpath Artifact (`tool-dependencies/` + producer component) | SHA256 |
+     | :-: | :--- | :--- |
+     | 1 | `annotations-23.0.0.jar` | `7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05` |
+     | 2 | `caffeine-2.9.3.jar` | `1e0a7bbef1dd791653143f3f05d0e489934bf5481e58a87c9e619cd46b68729b` |
+     | 3 | `checker-qual-3.43.0.jar` | `3fbc2e98f05854c3df16df9abaa955b91b15b3ecac33623208ed6424640ef0f6` |
+     | 4 | `error_prone_annotations-2.28.0.jar` | `f3fc8a3a0a4020706a373b00e7f57c2512dd26d1f83d28c7d38768f8682b231e` |
+     | 5 | `kotlin-build-tools-api-2.4.20.jar` | `47a622dce7231b1916334b69a00bc1094adf6577e6492f9f06b3d9c2450fe459` |
+     | 6 | `kotlin-compiler-embeddable-2.4.20.jar` | `cf97161430683fb9af96dc6a7017ffae1fe8737b80d12eee11f2fe3e76f8ded8` |
+     | 7 | `kotlin-daemon-embeddable-2.4.20.jar` | `eef72cf8f17e6d98d33e5b7c7e1cab31a1cf5fc34084dd5e563e7b1f3ef53435` |
+     | 8 | `kotlin-reflect-1.6.10.jar` | `3277ac102ae17aad10a55abec75ff5696c8d109790396434b496e75087854203` |
+     | 9 | `kotlin-script-runtime-2.4.20.jar` | `fc5a19df78be445d84e8352e0d01098a6a8181324aa50c6f7bf850338e81e1b4` |
+     | 10 | `kotlin-stdlib-2.4.20.jar` | `2226de463d309d4a5500a481320b3dea515a6981dcae1def531fbc158884e25f` |
+     | 11 | `kotlinx-coroutines-core-jvm-1.10.2-intellij-1.jar` | `1e9b4b60644ca8dd5e9687ad096aee0028bd9d3a24afed3e38565b22ca726ee0` |
+     | 12 | `kotlinx-coroutines-core-jvm-1.8.0.jar` | `9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5` |
+     | 13 | `kotlinx-serialization-core-jvm-1.7.3.jar` | `f0adde45864144475385cf4aa7e0b7feb27f61fcf9472665ed98cc971b06b1eb` |
+     | 14 | `opentelemetry-api-1.41.0.jar` | `9336668f388de68a0a2c3e114154febd29db19a7644f27c4eba548f5de852258` |
+     | 15 | `opentelemetry-context-1.41.0.jar` | `5e3432a4464a432abfdab73be7142e516d25a84aa8426fce1192ffb0532faa35` |
+     | 16 | `legacy-api-swift-export-embeddable-2.4.20.jar` | `32f6c1ac5f137a204bdcaca192b0e59a9999f72d9c549ea0018b6d5fe77b797e` |
+
+   - **Closed historical diagnostic record (`run-native.rb` + `run-swift.rb` with `-I isolation.init.gradle` — do NOT rerun or borrow scratch caches):**
+     - **Historical-only boundary & non-rerun guards:** The retained directory `automation-artifacts/2026-10-21-syn-legacy-error-validation/syn` has **returned its execution grant** (`execution-grant.json` `active: false`) and `run-native.rb` / `run-swift.rb` enforce one-shot guards that abort (`Existing Native invocation` / `Existing invocation`) because `native-invocation.json` and `swift-invocation.json` already exist. **Do NOT rerun returned grants, do NOT overwrite retained artifact directories, and do NOT borrow historical shared scratch caches** (`2026-10-21-syn-real-swift-deaafb4/gradle-home`, `konan-data`, or `2026-10-20-syn-isolated-library-validation/.../native-sdk`) for new builds. During that closed diagnostic, `-I "$ART_ROOT/isolation.init.gradle"` (`run-native.rb:23`) redirected `layout.buildDirectory` to `$ART_ROOT/build`, selected the 16-JAR worker classpath containing the historical patched-JAR proof `32f6c1ac...` (distinct from the published `2.4.20-km.1` clean-build release `e1b871c9...` in `KotlinMania/kotlin-swift-export-tooling`), and stripped legacy repository `GenerateSPMPackage` post-actions (`task.actions = actions.take(1)` — **diagnostic only; never copy task-action stripping into production**). For the supported published-input production recipe (which requires the prepared SDK/helper receipt, `-Xauto-cache-dir=<owned build output>`, immutable published `2.4.20-km.1` worker closure, fresh empty evidence/scratch/build output, nonzero `KotlinBase.h` verification, and legitimate project dependency edges), see [`template/V2_SWIFT.md` §7](file:///Volumes/stuff/Projects/kotlinmania/template/V2_SWIFT.md#clean-generation-and-consumer-recipes).
+     ```bash
+     #!/usr/bin/env bash
+     set -euo pipefail
+
+     # HISTORICAL RECORD ONLY (tasks 28844 / 20241 in 2026-10-21-syn-legacy-error-validation/syn).
+     # Execution grant is returned ("active": false) and native-invocation.json / swift-invocation.json
+     # are sealed. Do NOT rerun this closed grant or reuse its historical scratch caches.
+     ART_ROOT="/Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-syn-legacy-error-validation/syn"
+     REPO="/Volumes/stuff/Projects/kotlinmania/syn-kotlin"
+     PREPARED_NATIVE_SDK_PATH="/Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-20-syn-isolated-library-validation/runtime-wrapper-corrected/native-sdk"
+     GRADLE_HOME_ISOLATED="/Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-syn-real-swift-deaafb4/gradle-home"
+     KONAN_DATA_ISOLATED="/Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-syn-real-swift-deaafb4/konan-data"
+
+     if [ -e "$ART_ROOT/native-invocation.json" ] || [ -e "$ART_ROOT/swift-invocation.json" ]; then
+       echo "Historical diagnostic grant is closed and sealed; refusing to rerun." >&2
+       exit 1
+     fi
+
+     # 1. Dependency xcconfig: Swift 5 language mode with Swift & Clang warnings-as-errors
+     cat > "$ART_ROOT/strict.xcconfig" <<'EOF'
+     SWIFT_VERSION = 5
+     SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+     GCC_TREAT_WARNINGS_AS_ERRORS = YES
+     EOF
+
+     # 2. Native KLIB, SwiftExport generation, Kotlin bridge compile (-Werror), static link & SPM build
+     # Note: -I "$ART_ROOT/isolation.init.gradle" (run-native.rb:23) redirected build/ -> $ART_ROOT/build
+     # and selected the 16-JAR worker classpath with 32f6c1ac...
+     (
+       cd "$REPO"
+       KOTLINMANIA_SYN_REPAIR_ROOT="$ART_ROOT" \
+       KOTLINMANIA_RUNTIME_CONTRACT="$ART_ROOT" \
+       GRADLE_USER_HOME="$GRADLE_HOME_ISOLATED" \
+       KONAN_DATA_DIR="$KONAN_DATA_ISOLATED" \
+       TMPDIR="$ART_ROOT/tmp/" \
+       JAVA_TOOL_OPTIONS="-Djava.io.tmpdir=$ART_ROOT/tmp -Duser.home=$ART_ROOT/process-home -Didea.system.path=$ART_ROOT/idea-system -Didea.config.path=$ART_ROOT/idea-config" \
+       CLANG_MODULE_CACHE_PATH="$ART_ROOT/clang-cache" \
+       SWIFT_MODULECACHE_PATH="$ART_ROOT/module-cache" \
+       SWIFTPM_MODULECACHE_OVERRIDE="$ART_ROOT/module-cache" \
+       BUILT_PRODUCTS_DIR="$ART_ROOT/build/swift-test" \
+       TARGET_BUILD_DIR="$ART_ROOT/build/swift-test" \
+       SDK_NAME="macosx" CONFIGURATION="Debug" ARCHS="arm64" \
+       FRAMEWORKS_FOLDER_PATH="Frameworks" \
+       MACOSX_DEPLOYMENT_TARGET="15.0" \
+       DEPLOYMENT_TARGET_SETTING_NAME="MACOSX_DEPLOYMENT_TARGET" \
+       XCODE_XCCONFIG_FILE="$ART_ROOT/strict.xcconfig" \
+       CI="true" \
+       ./gradlew embedSwiftExportForXcode \
+         --offline --no-daemon --max-workers=2 \
+         --no-configuration-cache --no-build-cache --console=plain \
+         --project-cache-dir "$ART_ROOT/project-cache" \
+         -I "$ART_ROOT/isolation.init.gradle" \
+         -Pkotlin.native.home="$PREPARED_NATIVE_SDK_PATH" \
+         -Pkotlin.project.persistent.dir="$ART_ROOT/kotlin-project" \
+         -Pkotlin.compiler.execution.strategy=in-process \
+         "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Djava.io.tmpdir=$ART_ROOT/tmp" \
+         2>&1 | tee "$ART_ROOT/native.log"
+     )
+
+     # 3. Verify nonzero emitted KotlinBase.h headers (>= 2) and exact SHA256 on every file
+     HEADER_COUNT="$(find "$ART_ROOT/build" -type f -name 'KotlinBase.h' | wc -l | tr -d ' ')"
+     test "$HEADER_COUNT" -ge 2
+     find "$ART_ROOT/build" -type f -name 'KotlinBase.h' -exec shasum -a 256 {} + | tee "$ART_ROOT/header-hashes.txt"
+     awk 'END { if (NR < 2) exit 1 } $1 != "99186d1dd029a8ba5b66dae390a3aec0d6d0e5293eff641d85daab5e212723c3" { exit 1 }' "$ART_ROOT/header-hashes.txt"
+
+     # 4. Real Swift 6 consumer test execution with warnings-as-errors and macOS 15.0 target
+     (
+       cd "$REPO/src/swift/swift-test-harness"
+       KOTLINMANIA_SWIFT_EXPORT_BUILD="$ART_ROOT/build" \
+       TMPDIR="$ART_ROOT/tmp/" \
+       CLANG_MODULE_CACHE_PATH="$ART_ROOT/clang-cache" \
+       SWIFT_MODULECACHE_PATH="$ART_ROOT/module-cache" \
+       SWIFTPM_MODULECACHE_OVERRIDE="$ART_ROOT/module-cache" \
+       /usr/bin/xcrun swift test -v \
+         --package-path "$REPO/src/swift/swift-test-harness" \
+         --scratch-path "$ART_ROOT/swift-test-build" \
+         --cache-path "$ART_ROOT/swiftpm/cache" \
+         --config-path "$ART_ROOT/swiftpm/config" \
+         --security-path "$ART_ROOT/swiftpm/security" \
+         --jobs 2 \
+         -Xswiftc -warnings-as-errors \
+         -Xswiftc -target -Xswiftc arm64-apple-macosx15.0 \
+         2>&1 | tee "$ART_ROOT/swift.log"
+     )
+
+     # 5. Record raw log manifest
+     shasum -a 256 "$ART_ROOT/strict.xcconfig" "$ART_ROOT/header-hashes.txt" "$ART_ROOT/native.log" "$ART_ROOT/swift.log" > "$ART_ROOT/raw-log-manifest.sha256"
+     ```
+5. **Independently verified `v8-kotlin` PR #121 / PR #122 (`main` @ `4be04116172bd955580511da3ab264eb69797c00`) project-specific workarounds and non-`-Werror` qualification (Antigravity session `035cfd35-895c-497a-927a-3af4da50a6b1`, canonical write yield confirmed):**
+   - **Repository & commits:** [`https://github.com/KotlinMania/v8-kotlin`](https://github.com/KotlinMania/v8-kotlin), source commit `4be04116172bd955580511da3ab264eb69797c00` ([PR #121](https://github.com/KotlinMania/v8-kotlin/pull/121), merged from `da6fa39` / `7997b92`), followed by merged doc-sync [PR #122](https://github.com/KotlinMania/v8-kotlin/pull/122) (mirroring template commit `51d31a8`, [### 15.](#15-backticked-kotlin-reserved-keywords-on-public-declarations-emit-unbackticked-calls-in-the-swift-export-kotlin-bridge) and [### 16.](#16-public-mutablemap--mutableset--mutablelist-properties-trigger-global-ktypewkotlincollectionsmutableset-already-exists-during-static-linking) above).
+   - **Retained failure logs, upstream Rust visibility, and public-spelling verification:**
+     1. **Step `1878` & Step `1874` ([`steps/1874/output.txt`](file:///Users/sydney/.gemini/antigravity/brain/035cfd35-895c-497a-927a-3af4da50a6b1/.system_generated/steps/1874/output.txt), `SHA256: e197fb6d905f6d523b6d18145c57fa9ad519f200d5566aa04c61c565c0f8d22c`):** Generated `V8.kt:12310-12315` emitted `val _result = run { __self.null() }`, failing `compileSwiftExportMainKotlinMacosArm64` at `V8.kt:12313:19` (`Cannot infer type for type parameter 'R'`) and `V8.kt:12313:32` (`Reference has a nullable type 'Nothing?'` / `No receiver can be passed to this function or property`). `Isolate.kt:83,85` (`` internal fun `null`() `` + `public fun nullValue()`) and `Function.kt:127,129, 179,181` (`` internal fun `this`() `` + `public fun thisValue()`) preserve the public operations via a **qualified project-specific public spelling migration** (`nullValue()` / `thisValue()`); this is a source workaround for unescaped keyword emission, **not** a generator fix or blanket API-hiding license.
+     2. **Step `1904` ([`steps/1904/output.txt`](file:///Users/sydney/.gemini/antigravity/brain/035cfd35-895c-497a-927a-3af4da50a6b1/.system_generated/steps/1904/output.txt), `SHA256: 4eba8703b0e74c84a6b899d252aa2a2d6e05b3fbb722c9b0ed1334bf8767ceaf`):** `linkSwiftExportBinaryDebugStaticMacosArm64` failed with `Global 'ktypew:kotlin.collections.MutableSet' already exists`, caused by `KotlinStdlib.kt:20` (`@file:BindClassToObjCName(kotlin.collections.MutableSet::class, ...)`) plus reverse `MutableMap.entries`/`keys` bridges at `KotlinStdlib.kt:341, 351`. `src/common/commonMain/kotlin/io/github/kotlinmania/v8/Isolate.kt:97` (`internal val slots: MutableMap<String, Any> = mutableMapOf()`) on `class IsolateAnnex internal constructor(...)` corresponds to upstream Rust `tmp/v8/src/isolate.rs:1899` (`pub(crate) struct IsolateAnnex`) and its private field `slots: HashMap<TypeId, RawSlot, BuildTypeIdHasher>` at line `1901`. Making `slots` `internal` is faithful crate-private visibility alignment, **not** hiding a public upstream API.
+     3. The Syn producer owner received the exact regression evidence and recorded both the `ktypew:kotlin.collections.MutableSet` duplicate-global symbol and backticked-keyword escaping into [`kotlin-swift-export-tooling/verification/UPSTREAM_ISSUES.md`](file:///Volumes/stuff/Projects/kotlinmania/kotlin-swift-export-tooling/verification/UPSTREAM_ISSUES.md) (local documentation only; no external upstream bug report was filed).
+   - **Effective compiler/mode/warning audit (`description.json` SHA256 `8928e61883026d1a103582e9c599ba389f804abd5a1f077bea29b814da4c0d92`):**
+     - No verbose `swift-frontend` command lines were captured in Step `1942`. Retained `.build/arm64-apple-macosx/debug/description.json` under Apple Swift `6.3.3` establishes that generated dependency modules compiled in **Swift 5** language mode, authored `SwiftTestHarnessTests` compiled in **Swift 6** language mode, the generated `SwiftTestHarnessPackageTests` runner compiled with no explicit language-version flag, and **ALL Swift targets compiled WITHOUT `-warnings-as-errors`**.
+     - `v8-kotlin/build.gradle.kts:370-374` disables `allWarningsAsErrors` on `compileSwiftExportMain*` tasks (`generated Kotlin Werror = false`); line `1389` rewrites `swift-tools-version: 6.0` $\to$ `5.9`; and line `1474` invokes plain `swift test` without `-Xswiftc -warnings-as-errors`.
+   - **Retained test execution counts (`08:52–08:53Z` XML reports + Step `1942` Swift output):**
+     - **Swift test count ([`steps/1942/output.txt`](file:///Users/sydney/.gemini/antigravity/brain/035cfd35-895c-497a-927a-3af4da50a6b1/.system_generated/steps/1942/output.txt), `SHA256: ee9995f8033abadf5fe5ee135617c0207ed80ec7370a6abab75a114871240228`):** **1 Swift Testing test (`testSwiftModuleLoads`) executed and passed** (`Test run with 1 test in 1 suite passed`, exercising actual `PropertyAttribute`, `PropertyFilter`, `HandlerFlags`, `MicrotasksPolicy`, and `version` operations), despite XCTest's separate `Executed 0 tests` summary.
+     - **KMP XML reports:** `jvmTest` = **`46` passed** (`0` failures/errors/skips), and **10 additional host-runnable tasks** = **`45` passed each** (`0` failures/errors/skips), totaling **11 runnable environments** (`496` XML test executions). Reporting "`17` target builds / `275` tasks" establishes only compilation/link task coverage across 17 configured targets, **NOT** `17` executed target runtimes and **NOT** strict Swift `-warnings-as-errors` acceptance.
+6. **Independently audited `rama-tls-rustls-kotlin` (`main` @ `97e74acfc8ae5c718c5f4c960d6609596778e2b0` / PR #116) non-`-Werror` mixed-mode behavioral pass (`audit.json` SHA256 `de47cb532482613ec859ae3c400a68e0a028e5920d95c67b9330957d0b01a042`):**
+   - **Repository & clean head:** `/Volumes/stuff/Projects/kotlinmania/rama-tls-rustls-kotlin` at clean `main` commit `97e74acfc8ae5c718c5f4c960d6609596778e2b0` (merging `b6b4adb` / PR #116; `git status` clean). Read-only receipt: `automation-artifacts/2026-10-21-rama-tls-rustls-readonly-audit/audit.json` (`SHA256: de47cb532482613ec859ae3c400a68e0a028e5920d95c67b9330957d0b01a042`).
+   - **Actual Gradle daemon & SwiftPM manifest evidence (`daemon-15916.out.log` SHA256 `d80b660f0eb3f881db3ea309580c4e8e3b5b42b63496d7bd6907e538be308a3c`; `.build/arm64-apple-macosx/debug/description.json` SHA256 `7e52d4cf2a53c9a83e526757c585ce341e511dd4a286466b8eb2be9786ef3849`):**
+     - **Dependency frontends (lines `1280–1440`):** **16 frontend invocations across 8 generated dependency modules** (`ExportedKotlinPackages`, `IoGithubKotlinmaniaRamaCoreKotlin`, `IoGithubKotlinmaniaRamaNetKotlin`, `KotlinCoroutineSupport`, `KotlinRuntimeSupport`, `KotlinStdlib`, `OrgJetbrainsKotlinxKotlinxSerializationCore`, `RamaTlsRustls`) compiled in explicit **Swift 5** language mode (`-swift-version 5`) with **NO `-warnings-as-errors`** (`Werror: false`).
+     - **Authored consumer test frontends (lines `1579–1580`):** `SwiftTestHarnessTests` compiled in explicit **Swift 6** language mode (`-swift-version 6`) with **NO `-warnings-as-errors`** (`Werror: false`).
+     - **Generated test-runner frontends (lines `1584–1585`):** `SwiftTestHarnessPackageTests` compiled with **no explicit language-version flag** and **NO `-warnings-as-errors`** (`Werror: false`).
+     - **Executed Swift behavioral tests (lines `1608–1612, 1614`):** **5/5 named Swift tests executed and passed** (`testServerName()`, `testNoServerCertVerifierCompanion()`, `testRamaTlsRustlsCrateMarker()`, `testNoServerCertVerifier()`, `testUnixTime()` $\to$ `Test run with 5 tests in 1 suite passed`). This is a **real 5/5 Swift behavioral pass**, **NOT** an all-module Swift 6 or strict `-warnings-as-errors` pass.
+   - **Build script, header, and toolchain provenance qualifications:**
+     - `rama-tls-rustls-kotlin/build.gradle.kts:338` disables generated Kotlin bridge `-Werror` (`compileSwiftExportMain*` sets `allWarningsAsErrors = false`); the smoke test runs `swift test -v` without `XCODE_XCCONFIG_FILE` or `-Xswiftc -warnings-as-errors`. Although `verification/enforce_swift6.py` and `verification/strict-swift.xcconfig` exist in the repository tree, neither is wired into the build.
+     - Generated `build/SPMPackage/macosArm64/Debug/Package.swift` is `// swift-tools-version: 5.9` (`SHA256: 626933636eefe5dfc7dc8baec96e0b1a07e46b939533f1c0f8bd50319a5b8086`).
+     - Retained `KotlinBase.h` in the build output matches the **stock** Kotlin 2.4.20 header (`SHA256: 14390b9a40bcd8f924909692249ca95468cd3de36157be762371b1673dab86f3`), **not** the repaired ownership header (`99186d1d...`). Stock `swift-export-embeddable-2.4.20.jar` (`24c6159bcf0087ecf86bfc9bad01a975e192abcf75005b248292d85a139c2055`) is present in the local Gradle cache as a candidate only; the exact consumed worker classpath was not pinned by that build.
+   - **Retained KMP XML test reports (`08:07–08:08Z`):**
+     - **19 passing test cases each across 11 runnable environments** (`jvmTest`, `testAndroidHostTest`, `macosArm64Test`, `iosSimulatorArm64Test`, `tvosSimulatorArm64Test`, `watchosSimulatorArm64Test`, `jsNodeTest`, `jsBrowserTest`, `wasmJsNodeTest`, `wasmJsBrowserTest`, `wasmWasiNodeTest`), with `0` failures, `0` errors, and `0` skips (`209` total XML test executions). These are retained local XML reports without a frozen source-input pin manifest, and no 17-runtime or host-foreign execution is claimed.
+7. **Independently audited `tokio-util-kotlin` ([PR #128](https://github.com/KotlinMania/tokio-util-kotlin/pull/128), `main` @ `ea40187bf6268a56a8f2d193cf3e1f48d2e52d67`) pre-Xcode `XCODE_XCCONFIG_FILE` guard failure (`summary.json` SHA256 `689a9f98d7b44560a55ef1c006a5dad729bd60ebab2003d67618289c84d81e4f`):**
+   - **Read-only receipt & ownership:** [`automation-artifacts/2026-10-21-tokio-util-ci-readonly/summary.json`](file:///Volumes/stuff/Projects/kotlinmania/automation-artifacts/2026-10-21-tokio-util-ci-readonly/summary.json) (`SHA256: 689a9f98d7b44560a55ef1c006a5dad729bd60ebab2003d67618289c84d81e4f`), auditing merged [PR #128](https://github.com/KotlinMania/tokio-util-kotlin/pull/128) at `main` / CI head `ea40187bf6268a56a8f2d193cf3e1f48d2e52d67` (implementation head `f4d00e02ad201c5850d3ff5dca9e0147f348c7b8`; existing owner session `47ba7261` notified on Kanban card `t_61edec8d`).
+   - **CI Run `39572583245` / Swift Job `119130174153` (`lines 387–389`):**
+     - Failed the repository's Gradle `doFirst` guard (`Required XCODE_XCCONFIG_FILE missing`) on `macosArm64DebugBuildSPMPackage` **before `xcodebuild` or `swift-frontend` ever launched**; **`0` Swift test cases executed**.
+     - Although the workflow prints `Swift 6.3.3 / Xcode 26.6` and the generated `Package.swift` (`SHA256: db09b82daca448984f659c6c09cfbcd9c3f9fb363b3736b02093a7a5c4628807`) contains rewritten `swift-tools-version: 6.0` / `swiftLanguageModes: [.v6]` declarations, that file is **manifest generation / post-rewrite evidence only** — **not** a `KotlinRuntimeSupport` Swift 6 compilation failure (because Xcode compilation never ran).
+   - **Independently counted runtime test executions (`192` total) & workflow gaps:**
+     - `11` CI XML environments $\times$ `16` passing cases each = **`176` XML cases** (`0` failures/errors/skips) + **`16` Android host log cases** = **`192` verified runtime executions**.
+     - `.github/workflows/ci.yml` invokes `11` of `12` platform workflows and **omits `jvm.yml`**; Android device APK is assembled only; `androidNativeArm64`/`androidNativeX64` are compile-only; no `linuxArm64` runtime execution exists; and Swift executed `0` tests. Retained local iOS/tvOS/watchOS simulator XML reports each record `16` cases across `7` suites (a local screenshot citing "11 classes / 32 assertions" reflects a different metric and is not independently verified; local browser XML dates from Oct 14).
+
+For the standalone, task-oriented technical reference covering all sections with stable anchors and linked table of contents, see [`template/V2_SWIFT.md`](file:///Volumes/stuff/Projects/kotlinmania/template/V2_SWIFT.md).
