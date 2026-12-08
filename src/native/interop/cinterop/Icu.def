@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.icu.cinterop
+headers = icu_wrapper.h
+headerFilter = icu_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = icu_wrapper.a

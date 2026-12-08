@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.proxy.cinterop
+headers = proxy_wrapper.h
+headerFilter = proxy_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = proxy_wrapper.a

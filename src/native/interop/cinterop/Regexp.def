@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.regexp.cinterop
+headers = regexp_wrapper.h
+headerFilter = regexp_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = regexp_wrapper.a

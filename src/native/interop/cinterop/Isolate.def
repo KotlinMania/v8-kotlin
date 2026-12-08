@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.isolate.cinterop
+headers = isolate_wrapper.h
+headerFilter = isolate_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = isolate_wrapper.a

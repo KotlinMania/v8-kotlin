@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.typedarray.cinterop
+headers = typed_array_wrapper.h
+headerFilter = typed_array_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = typed_array_wrapper.a

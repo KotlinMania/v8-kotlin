@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.json.cinterop
+headers = json_wrapper.h
+headerFilter = json_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = json_wrapper.a

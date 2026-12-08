@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.value.cinterop
+headers = value_wrapper.h
+headerFilter = value_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = value_wrapper.a

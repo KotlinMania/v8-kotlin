@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.scope.raw.cinterop
+headers = scope_raw_wrapper.h
+headerFilter = scope_raw_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = scope_raw_wrapper.a

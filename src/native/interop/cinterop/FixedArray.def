@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.fixedarray.cinterop
+headers = fixed_array_wrapper.h
+headerFilter = fixed_array_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = fixed_array_wrapper.a

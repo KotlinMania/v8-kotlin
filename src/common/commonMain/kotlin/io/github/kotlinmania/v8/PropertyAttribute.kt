@@ -1,60 +1,104 @@
 // port-lint: source property_attribute.rs
 package io.github.kotlinmania.v8
 
-class PropertyAttribute private constructor(
-    private val bits: UInt,
-) {
-    /** Test if no property attributes are set. */
-    fun isNone(): Boolean = this == NONE
+import io.github.kotlinmania.rustlang.core.mem.PrimitiveLayouts
+import io.github.kotlinmania.rustlang.core.mem.TypeLayout
+import io.github.kotlinmania.rustlang.core.ops.bit.BitOr
+import io.github.kotlinmania.rustlang.core.ptr.writeBytes
 
-    /** Test if the read-only property attribute is set. */
-    fun isReadOnly(): Boolean = has(READ_ONLY)
+public typealias Output = Any
 
-    /** Test if the non-enumerable property attribute is set. */
-    fun isDontEnum(): Boolean = has(DONT_ENUM)
+public open class PropertyAttribute(
+    public var value: UInt,
+) : BitOr<PropertyAttribute, PropertyAttribute> {
+    public var field0: UInt
+        get() = value
+        set(v) {
+            value = v
+        }
 
-    /** Test if the non-configurable property attribute is set. */
-    fun isDontDelete(): Boolean = has(DONT_DELETE)
+    /**
+     * Test if no property attributes are set.
+     */
+    public open fun isNone(): Boolean = this == PropertyAttribute.NONE
 
-    private fun has(that: PropertyAttribute): Boolean = (bits and that.bits) != 0u
+    /**
+     * Test if the read-only property attribute is set.
+     */
+    public open fun isReadOnly(): Boolean = this.has(PropertyAttribute.READ_ONLY)
 
-    fun asU32(): UInt = bits
+    /**
+     * Test if the non-enumerable property attribute is set.
+     */
+    public open fun isDontEnum(): Boolean = this.has(PropertyAttribute.DONT_ENUM)
 
-    infix fun or(rhs: PropertyAttribute): PropertyAttribute = PropertyAttribute(bits or rhs.bits)
+    /**
+     * Test if the non-configurable property attribute is set.
+     */
+    public open fun isDontDelete(): Boolean = this.has(PropertyAttribute.DONT_DELETE)
 
-    fun bitor(rhs: PropertyAttribute): PropertyAttribute = or(rhs)
+    public open fun has(that: PropertyAttribute): Boolean {
+        val lhs = this.value
+        val rhs = that.value
+        return 0u != lhs and rhs
+    }
 
-    interface Output
+    public open fun asU32(): UInt {
+        val bits = this.value
+        return bits
+    }
 
-    override fun equals(other: Any?): Boolean =
-        other is PropertyAttribute && bits == other.bits
+    public override fun bitor(destructuredArg0: PropertyAttribute): PropertyAttribute {
+        val rhs = destructuredArg0.value
+        val lhs = this.value
+        return PropertyAttribute(lhs or rhs)
+    }
 
-    override fun hashCode(): Int = bits.hashCode()
+    public companion object {
+        public fun typeLayout(): TypeLayout<PropertyAttribute> =
+            object : TypeLayout<PropertyAttribute> {
+                override val alignBytes: Long = 4L
+                override val sizeBytes: Long = 4L
+                override fun readNative(addr: Long): PropertyAttribute =
+                    PropertyAttribute(
+                        (PrimitiveLayouts.U32).readNative(addr),
+                    )
+                override fun writeNative(addr: Long, value: PropertyAttribute) {
+                    (PrimitiveLayouts.U32).writeNative(addr, value.value)
+                }
+                override fun readBytes(buf: ByteArray, offset: Int): PropertyAttribute =
+                    PropertyAttribute(
+                        (PrimitiveLayouts.U32).readBytes(buf, offset),
+                    )
+                override fun writeBytes(buf: ByteArray, offset: Int, value: PropertyAttribute) {
+                    (PrimitiveLayouts.U32).writeBytes(buf, offset, value.value)
+                }
+            }
 
-    override fun toString(): String = "PropertyAttribute($bits)"
-
-    companion object {
-        /** No property attributes. */
-        val NONE: PropertyAttribute = PropertyAttribute(0u)
+        /**
+         * No property attributes.
+         */
+        public val NONE: PropertyAttribute = PropertyAttribute(0)
 
         /**
          * Not writable. Corresponds to
-         * `Object.defineProperty(o, "p", { writable: false })`.
+         * `Object.defineProperty(o, "p", ( writable: false ))`.
          */
-        val READ_ONLY: PropertyAttribute = PropertyAttribute(1u)
+        public val READ_ONLY: PropertyAttribute = PropertyAttribute(1 shl 0)
 
         /**
          * Not enumerable. Corresponds to
-         * `Object.defineProperty(o, "p", { enumerable: false })`.
+         * `Object.defineProperty(o, "p", ( enumerable: false ))`.
          */
-        val DONT_ENUM: PropertyAttribute = PropertyAttribute(1u shl 1)
+        public val DONT_ENUM: PropertyAttribute = PropertyAttribute(1 shl 1)
 
         /**
          * Not configurable. Corresponds to
-         * `Object.defineProperty(o, "p", { configurable: false })`.
+         * `Object.defineProperty(o, "p", ( configurable: false ))`.
          */
-        val DONT_DELETE: PropertyAttribute = PropertyAttribute(1u shl 2)
+        public val DONT_DELETE: PropertyAttribute = PropertyAttribute(1 shl 2)
 
-        fun default(): PropertyAttribute = NONE
+        // Identical to @derive(Default) but arguably clearer when made explicit.
+        public fun default(): PropertyAttribute = PropertyAttribute.NONE
     }
 }

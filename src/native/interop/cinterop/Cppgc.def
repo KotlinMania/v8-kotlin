@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.cppgc.cinterop
+headers = cppgc_wrapper.h
+headerFilter = cppgc_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = cppgc_wrapper.a

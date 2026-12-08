@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.inspector.cinterop
+headers = inspector_wrapper.h
+headerFilter = inspector_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = inspector_wrapper.a

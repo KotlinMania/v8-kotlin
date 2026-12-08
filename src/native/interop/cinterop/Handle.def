@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.handle.cinterop
+headers = handle_wrapper.h
+headerFilter = handle_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = handle_wrapper.a

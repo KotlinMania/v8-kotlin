@@ -1,0 +1,53 @@
+// port-lint: tests property_filter.rs
+package io.github.kotlinmania.v8
+
+public class PropertyFilterInlineTests {
+    @kotlin.test.Test
+    public fun testAttr() {
+        check(PropertyFilter.ALL_PROPERTIES.isAllProperties())
+        check(!PropertyFilter.ALL_PROPERTIES.isOnlyWritable())
+        check(!PropertyFilter.ALL_PROPERTIES.isOnlyEnumerable())
+        check(!PropertyFilter.ALL_PROPERTIES.isOnlyConfigurable())
+        check(!PropertyFilter.ALL_PROPERTIES.isSkipStrings())
+        check(!PropertyFilter.ALL_PROPERTIES.isSkipSymbols())
+        check(!PropertyFilter.ONLY_WRITABLE.isAllProperties())
+        check(PropertyFilter.ONLY_WRITABLE.isOnlyWritable())
+        check(!PropertyFilter.ONLY_WRITABLE.isOnlyEnumerable())
+        check(!PropertyFilter.ONLY_WRITABLE.isOnlyConfigurable())
+        check(!PropertyFilter.ONLY_WRITABLE.isSkipStrings())
+        check(!PropertyFilter.ONLY_WRITABLE.isSkipSymbols())
+        check(!PropertyFilter.ONLY_ENUMERABLE.isAllProperties())
+        check(!PropertyFilter.ONLY_ENUMERABLE.isOnlyWritable())
+        check(PropertyFilter.ONLY_ENUMERABLE.isOnlyEnumerable())
+        check(!PropertyFilter.ONLY_ENUMERABLE.isOnlyConfigurable())
+        check(!PropertyFilter.ONLY_ENUMERABLE.isSkipStrings())
+        check(!PropertyFilter.ONLY_ENUMERABLE.isSkipSymbols())
+        check(!PropertyFilter.ONLY_CONFIGURABLE.isAllProperties())
+        check(!PropertyFilter.ONLY_CONFIGURABLE.isOnlyWritable())
+        check(!PropertyFilter.ONLY_CONFIGURABLE.isOnlyEnumerable())
+        check(PropertyFilter.ONLY_CONFIGURABLE.isOnlyConfigurable())
+        check(!PropertyFilter.ONLY_CONFIGURABLE.isSkipStrings())
+        check(!PropertyFilter.ONLY_CONFIGURABLE.isSkipSymbols())
+        check(!PropertyFilter.SKIP_STRINGS.isAllProperties())
+        check(!PropertyFilter.SKIP_STRINGS.isOnlyWritable())
+        check(!PropertyFilter.SKIP_STRINGS.isOnlyEnumerable())
+        check(!PropertyFilter.SKIP_STRINGS.isOnlyConfigurable())
+        check(PropertyFilter.SKIP_STRINGS.isSkipStrings())
+        check(!PropertyFilter.SKIP_STRINGS.isSkipSymbols())
+        check(!PropertyFilter.SKIP_SYMBOLS.isAllProperties())
+        check(!PropertyFilter.SKIP_SYMBOLS.isOnlyWritable())
+        check(!PropertyFilter.SKIP_SYMBOLS.isOnlyEnumerable())
+        check(!PropertyFilter.SKIP_SYMBOLS.isOnlyConfigurable())
+        check(!PropertyFilter.SKIP_SYMBOLS.isSkipStrings())
+        check(PropertyFilter.SKIP_SYMBOLS.isSkipSymbols())
+        check(PropertyFilter.ALL_PROPERTIES == Unit)
+        check(PropertyFilter.ONLY_WRITABLE == PropertyFilter.ALL_PROPERTIES or PropertyFilter.ONLY_WRITABLE)
+        val attr = PropertyFilter.ONLY_WRITABLE or PropertyFilter.ONLY_WRITABLE or PropertyFilter.SKIP_STRINGS
+        check(!attr.isAllProperties())
+        check(attr.isOnlyWritable())
+        check(!attr.isOnlyEnumerable())
+        check(!attr.isOnlyConfigurable())
+        check(attr.isSkipStrings())
+        check(!attr.isSkipSymbols())
+    }
+}

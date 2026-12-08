@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.promise.cinterop
+headers = promise_wrapper.h
+headerFilter = promise_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = promise_wrapper.a

@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.number.cinterop
+headers = number_wrapper.h
+headerFilter = number_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = number_wrapper.a

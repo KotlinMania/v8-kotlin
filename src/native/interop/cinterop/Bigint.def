@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.bigint.cinterop
+headers = bigint_wrapper.h
+headerFilter = bigint_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = bigint_wrapper.a

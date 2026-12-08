@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.external.cinterop
+headers = external_wrapper.h
+headerFilter = external_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = external_wrapper.a

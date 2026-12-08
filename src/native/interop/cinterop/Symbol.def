@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.symbol.cinterop
+headers = symbol_wrapper.h
+headerFilter = symbol_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = symbol_wrapper.a

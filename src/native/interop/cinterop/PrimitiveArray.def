@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.primitivearray.cinterop
+headers = primitive_array_wrapper.h
+headerFilter = primitive_array_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = primitive_array_wrapper.a

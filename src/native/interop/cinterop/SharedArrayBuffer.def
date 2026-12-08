@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.sharedarraybuffer.cinterop
+headers = shared_array_buffer_wrapper.h
+headerFilter = shared_array_buffer_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = shared_array_buffer_wrapper.a

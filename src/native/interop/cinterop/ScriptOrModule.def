@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.scriptormodule.cinterop
+headers = script_or_module_wrapper.h
+headerFilter = script_or_module_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = script_or_module_wrapper.a

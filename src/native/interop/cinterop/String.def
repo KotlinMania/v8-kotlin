@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.string.cinterop
+headers = string_wrapper.h
+headerFilter = string_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = string_wrapper.a

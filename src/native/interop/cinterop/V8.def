@@ -1,4 +1,5 @@
-headers = stddef.h stdint.h v8_wrapper.h
+package = io.github.kotlinmania.v8.v8.cinterop
+headers = v8_wrapper.h
 headerFilter = v8_wrapper.h
 compilerOpts = -Isrc/native/interop/cinterop
 staticLibraries = v8_wrapper.a

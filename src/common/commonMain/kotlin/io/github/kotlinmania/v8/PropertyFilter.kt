@@ -1,52 +1,100 @@
 // port-lint: source property_filter.rs
 package io.github.kotlinmania.v8
 
-class PropertyFilter private constructor(
-    private val bits: UInt,
-) {
-    /** Test if all property filters are set. */
-    fun isAllProperties(): Boolean = this == ALL_PROPERTIES
+import io.github.kotlinmania.rustlang.core.mem.PrimitiveLayouts
+import io.github.kotlinmania.rustlang.core.mem.TypeLayout
+import io.github.kotlinmania.rustlang.core.ops.bit.BitOr
+import io.github.kotlinmania.rustlang.core.ptr.writeBytes
 
-    /** Test if the only-writable property filter is set. */
-    fun isOnlyWritable(): Boolean = has(ONLY_WRITABLE)
+public typealias Output = Any
 
-    /** Test if the only-enumerable property filter is set. */
-    fun isOnlyEnumerable(): Boolean = has(ONLY_ENUMERABLE)
+public open class PropertyFilter(
+    public var value: UInt,
+) : BitOr<PropertyFilter, PropertyFilter> {
+    public var field0: UInt
+        get() = value
+        set(v) {
+            value = v
+        }
 
-    /** Test if the only-configurable property filter is set. */
-    fun isOnlyConfigurable(): Boolean = has(ONLY_CONFIGURABLE)
+    public open fun clone(): PropertyFilter = PropertyFilter(value)
 
-    /** Test if the skip-strings property filter is set. */
-    fun isSkipStrings(): Boolean = has(SKIP_STRINGS)
+    /**
+     * Test if all property filters are set.
+     */
+    public open fun isAllProperties(): Boolean = this == PropertyFilter.ALL_PROPERTIES
 
-    /** Test if the skip-symbols property filter is set. */
-    fun isSkipSymbols(): Boolean = has(SKIP_SYMBOLS)
+    /**
+     * Test if the only-writable property filter is set.
+     */
+    public open fun isOnlyWritable(): Boolean = this.has(PropertyFilter.ONLY_WRITABLE)
 
-    private fun has(that: PropertyFilter): Boolean = (bits and that.bits) != 0u
+    /**
+     * Test if the only-enumerable property filter is set.
+     */
+    public open fun isOnlyEnumerable(): Boolean = this.has(PropertyFilter.ONLY_ENUMERABLE)
 
-    fun asU32(): UInt = bits
+    /**
+     * Test if the only-configurable property filter is set.
+     */
+    public open fun isOnlyConfigurable(): Boolean = this.has(PropertyFilter.ONLY_CONFIGURABLE)
 
-    infix fun or(rhs: PropertyFilter): PropertyFilter = PropertyFilter(bits or rhs.bits)
+    /**
+     * Test if the skip-strings property filter is set.
+     */
+    public open fun isSkipStrings(): Boolean = this.has(PropertyFilter.SKIP_STRINGS)
 
-    fun bitor(rhs: PropertyFilter): PropertyFilter = this or rhs
+    /**
+     * Test if the skip-symbols property filter is set.
+     */
+    public open fun isSkipSymbols(): Boolean = this.has(PropertyFilter.SKIP_SYMBOLS)
 
-    interface Output
+    public open fun has(that: PropertyFilter): Boolean {
+        val lhs = this.value
+        val rhs = that.value
+        return 0u != lhs and rhs
+    }
 
-    override fun equals(other: Any?): Boolean =
-        other is PropertyFilter && bits == other.bits
+    public override fun bitor(destructuredArg0: PropertyFilter): PropertyFilter {
+        val rhs = destructuredArg0.value
+        val lhs = this.value
+        return PropertyFilter(lhs or rhs)
+    }
 
-    override fun hashCode(): Int = bits.hashCode()
+    public companion object {
+        public fun typeLayout(): TypeLayout<PropertyFilter> =
+            object : TypeLayout<PropertyFilter> {
+                override val alignBytes: Long = 4L
+                override val sizeBytes: Long = 4L
+                override fun readNative(addr: Long): PropertyFilter =
+                    PropertyFilter(
+                        (PrimitiveLayouts.U32).readNative(addr),
+                    )
+                override fun writeNative(addr: Long, value: PropertyFilter) {
+                    (PrimitiveLayouts.U32).writeNative(addr, value.value)
+                }
+                override fun readBytes(buf: ByteArray, offset: Int): PropertyFilter =
+                    PropertyFilter(
+                        (PrimitiveLayouts.U32).readBytes(buf, offset),
+                    )
+                override fun writeBytes(buf: ByteArray, offset: Int, value: PropertyFilter) {
+                    (PrimitiveLayouts.U32).writeBytes(buf, offset, value.value)
+                }
+            }
 
-    override fun toString(): String = "PropertyFilter($bits)"
+        public val ALL_PROPERTIES: PropertyFilter = PropertyFilter(0)
 
-    companion object {
-        val ALL_PROPERTIES: PropertyFilter = PropertyFilter(0u)
-        val ONLY_WRITABLE: PropertyFilter = PropertyFilter(1u shl 0)
-        val ONLY_ENUMERABLE: PropertyFilter = PropertyFilter(1u shl 1)
-        val ONLY_CONFIGURABLE: PropertyFilter = PropertyFilter(1u shl 2)
-        val SKIP_STRINGS: PropertyFilter = PropertyFilter(1u shl 3)
-        val SKIP_SYMBOLS: PropertyFilter = PropertyFilter(1u shl 4)
+        public val ONLY_WRITABLE: PropertyFilter = PropertyFilter(1 shl 0)
 
-        fun default(): PropertyFilter = ALL_PROPERTIES
+        public val ONLY_ENUMERABLE: PropertyFilter = PropertyFilter(1 shl 1)
+
+        public val ONLY_CONFIGURABLE: PropertyFilter = PropertyFilter(1 shl 2)
+
+        public val SKIP_STRINGS: PropertyFilter = PropertyFilter(1 shl 3)
+
+        public val SKIP_SYMBOLS: PropertyFilter = PropertyFilter(1 shl 4)
+
+        // Identical to @derive(Default) but arguably clearer when made explicit.
+        public fun default(): PropertyFilter = PropertyFilter.ALL_PROPERTIES
     }
 }

@@ -1,592 +1,303 @@
-#include <jni.h>
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+#include <stdbool.h>
+#include <stdint.h>
+#if defined(__has_include)
+#  if __has_include(<jni.h>)
+#    include <jni.h>
+#    define KM_HAS_JNI_H 1
+#  endif
+#endif
+#ifndef KM_HAS_JNI_H
+typedef uint8_t jboolean;
+typedef int8_t jbyte;
+typedef uint16_t jchar;
+typedef int16_t jshort;
+typedef int32_t jint;
+typedef int64_t jlong;
+typedef float jfloat;
+typedef double jdouble;
+typedef jint jsize;
+typedef void* jobject;
+typedef jobject jclass;
+typedef jobject jstring;
+typedef jobject jthrowable;
+typedef jobject jarray;
+typedef jarray jbyteArray;
+struct JNINativeInterface_;
+typedef const struct JNINativeInterface_* JNIEnv;
+struct JNINativeInterface_ {
+    const char* (*GetStringUTFChars)(JNIEnv*, jstring, jboolean*);
+    void (*ReleaseStringUTFChars)(JNIEnv*, jstring, const char*);
+};
+#ifdef _WIN32
+#  define JNIEXPORT __declspec(dllexport)
+#  define JNICALL __stdcall
+#else
+#  define JNIEXPORT __attribute__((visibility("default")))
+#  define JNICALL
+#endif
+#endif
+#include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
-#include <string.h>
+#include <errno.h>
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#ifndef RTLD_DEFAULT
+#define RTLD_DEFAULT ((void*)0)
+#endif
+#endif
 
-#include "../../../native/interop/cinterop/v8_wrapper.c"
-
-#define JNI_FN(name) JNICALL Java_io_github_kotlinmania_v8_internal_V8Jni_##name
-
-JNIEXPORT jint JNI_FN(bindingMajorVersion)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jint)v8_binding_major_version();
-}
-
-JNIEXPORT jint JNI_FN(bindingMinorVersion)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jint)v8_binding_minor_version();
-}
-
-JNIEXPORT jint JNI_FN(bindingBuildNumber)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jint)v8_binding_build_number();
-}
-
-JNIEXPORT jint JNI_FN(bindingPatchLevel)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jint)v8_binding_patch_level();
-}
-
-JNIEXPORT jstring JNI_FN(bindingVersionString)(JNIEnv* env, jobject thiz) {
-    (void)thiz;
-    const char* s = v8_binding_version_string();
-    return (*env)->NewStringUTF(env, s != NULL ? s : "");
-}
-
-JNIEXPORT jlong JNI_FN(bindingScriptOriginSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_script_origin_size();
-}
-
-JNIEXPORT jlong JNI_FN(bindingCppgcMemberSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_cppgc_member_size();
-}
-
-JNIEXPORT jlong JNI_FN(bindingCppgcWeakMemberSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_cppgc_weak_member_size();
-}
-
-JNIEXPORT jlong JNI_FN(bindingTracedReferenceSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_traced_reference_size();
-}
-
-JNIEXPORT jlong JNI_FN(bindingEternalSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_eternal_size();
-}
-
-JNIEXPORT jlong JNI_FN(bindingStringValueViewSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_string_value_view_size();
-}
-
-JNIEXPORT jint JNI_FN(bindingStringMaxLength)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jint)v8_binding_string_max_length();
-}
-
-JNIEXPORT jlong JNI_FN(bindingTypedArrayMaxByteLength)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_typed_array_max_byte_length();
-}
-
-JNIEXPORT jlong JNI_FN(bindingTypedArrayMaxSizeInHeap)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_typed_array_max_size_in_heap();
-}
-
-JNIEXPORT jlong JNI_FN(bindingUint8ArrayMaxLength)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_uint8_array_max_length();
-}
-
-JNIEXPORT jlong JNI_FN(bindingUint16ArrayMaxLength)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_uint16_array_max_length();
-}
-
-JNIEXPORT jlong JNI_FN(bindingUint32ArrayMaxLength)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_uint32_array_max_length();
-}
-
-JNIEXPORT jlong JNI_FN(bindingBigUint64ArrayMaxLength)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_binding_big_uint64_array_max_length();
-}
-
-JNIEXPORT jint JNI_FN(supportBoolToMaybeBool)(JNIEnv* env, jobject thiz, jboolean value) {
-    (void)env;
-    (void)thiz;
-    return (jint)v8_support_bool_to_maybe_bool(value ? 1 : 0);
-}
-
-JNIEXPORT jint JNI_FN(supportMaybeBoolNothing)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jint)v8_support_maybe_bool_nothing();
-}
-
-JNIEXPORT jboolean JNI_FN(supportMaybeBoolIsNothing)(JNIEnv* env, jobject thiz, jint maybeBool) {
-    (void)env;
-    (void)thiz;
-    return v8_support_maybe_bool_is_nothing((uint8_t)maybeBool) ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT jboolean JNI_FN(supportMaybeBoolToBool)(JNIEnv* env, jobject thiz, jint maybeBool) {
-    (void)env;
-    (void)thiz;
-    return v8_support_maybe_bool_to_bool((uint8_t)maybeBool) ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT jlong JNI_FN(supportTwoPointersSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_support_two_pointers_size();
-}
-
-JNIEXPORT jlong JNI_FN(supportThreePointersSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_support_three_pointers_size();
-}
-
-JNIEXPORT jlong JNI_FN(supportHandleScopeSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_support_handle_scope_size();
-}
-
-JNIEXPORT jlong JNI_FN(supportEscapableHandleScopeSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_support_escapable_handle_scope_size();
-}
-
-JNIEXPORT jlong JNI_FN(supportPromiseRejectMessageSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_support_promise_reject_message_size();
-}
-
-JNIEXPORT jlong JNI_FN(supportLockerSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_support_locker_size();
-}
-
-JNIEXPORT jlong JNI_FN(supportTryCatchSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_support_try_catch_size();
-}
-
-JNIEXPORT jlong JNI_FN(supportAllowJavascriptExecutionScopeSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_support_allow_javascript_execution_scope_size();
-}
-
-JNIEXPORT jlong JNI_FN(supportDisallowJavascriptExecutionScopeSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_support_disallow_javascript_execution_scope_size();
-}
-
-JNIEXPORT jlong JNI_FN(supportCachedDataSize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)v8_support_cached_data_size();
-}
-
-JNIEXPORT jstring JNI_FN(v8GetVersion)(JNIEnv* env, jobject thiz) {
-    (void)thiz;
-    const char* s = v8__V8__GetVersion();
-    return (*env)->NewStringUTF(env, s != NULL ? s : "");
-}
-
-JNIEXPORT jboolean JNI_FN(v8IsSandboxEnabled)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return v8__V8__IsSandboxEnabled() ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT void JNI_FN(v8SetFlagsFromString)(JNIEnv* env, jobject thiz, jstring flags) {
-    (void)thiz;
-    if (flags == NULL) return;
-    const char* utf = (*env)->GetStringUTFChars(env, flags, NULL);
-    if (utf != NULL) {
-        v8__V8__SetFlagsFromString(utf, strlen(utf));
-        (*env)->ReleaseStringUTFChars(env, flags, utf);
-    }
-}
-
-JNIEXPORT jstring JNI_FN(v8GetFlagsString)(JNIEnv* env, jobject thiz) {
-    (void)thiz;
-    const char* s = v8__V8__GetFlagsString();
-    return (*env)->NewStringUTF(env, s != NULL ? s : "");
-}
-
-JNIEXPORT jobjectArray JNI_FN(v8SetFlagsFromCommandLine)(
-    JNIEnv* env,
-    jobject thiz,
-    jobjectArray args,
-    jstring usage
-) {
-    (void)thiz;
-    jclass strCls = (*env)->FindClass(env, "java/lang/String");
-    if (args == NULL) {
-        return (*env)->NewObjectArray(env, 0, strCls, NULL);
-    }
-    jsize len = (*env)->GetArrayLength(env, args);
-    int argc = (int)len;
-    char** argv = (char**)calloc((size_t)(argc > 0 ? argc : 1), sizeof(char*));
-    char** allocated = (char**)calloc((size_t)(argc > 0 ? argc : 1), sizeof(char*));
-    for (jsize i = 0; i < len; i++) {
-        jstring jstr = (jstring)(*env)->GetObjectArrayElement(env, args, i);
-        const char* utf = jstr != NULL ? (*env)->GetStringUTFChars(env, jstr, NULL) : "";
-        size_t slen = strlen(utf);
-        char* copy = (char*)malloc(slen + 1);
-        memcpy(copy, utf, slen + 1);
-        argv[i] = copy;
-        allocated[i] = copy;
-        if (jstr != NULL) {
-            (*env)->ReleaseStringUTFChars(env, jstr, utf);
-            (*env)->DeleteLocalRef(env, jstr);
+JNIEXPORT void JNICALL Java_io_github_kotlinmania_v8_v8_V8JniBridge_v8V8V8SetFlagsFromCommandLine(JNIEnv* km_env, jclass km_clazz, jlong argc, jlong argv, jlong usage) {
+    (void)km_env;
+    (void)km_clazz;
+    typedef void (*km_fn_t)(void*, void*, void*);
+    static km_fn_t km_fn_ptr = NULL;
+#ifdef _WIN32
+    if (km_fn_ptr == NULL) {
+        HMODULE km_h_ucrt = GetModuleHandleA("ucrtbase.dll");
+        if (km_h_ucrt == NULL) km_h_ucrt = LoadLibraryA("ucrtbase.dll");
+        if (km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "v8__V8__SetFlagsFromCommandLine");
+        if (km_fn_ptr == NULL && km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "_v8__V8__SetFlagsFromCommandLine");
+        if (km_fn_ptr == NULL) {
+            HMODULE km_h_msvcrt = GetModuleHandleA("msvcrt.dll");
+            if (km_h_msvcrt == NULL) km_h_msvcrt = LoadLibraryA("msvcrt.dll");
+            if (km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "v8__V8__SetFlagsFromCommandLine");
+            if (km_fn_ptr == NULL && km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "_v8__V8__SetFlagsFromCommandLine");
         }
     }
-    const char* c_usage = usage != NULL ? (*env)->GetStringUTFChars(env, usage, NULL) : NULL;
-    v8__V8__SetFlagsFromCommandLine(&argc, argv, c_usage);
-    if (usage != NULL && c_usage != NULL) {
-        (*env)->ReleaseStringUTFChars(env, usage, c_usage);
+#else
+    if (km_fn_ptr == NULL) {
+        km_fn_ptr = (km_fn_t)dlsym(RTLD_DEFAULT, "v8__V8__SetFlagsFromCommandLine");
     }
-    jobjectArray result = (*env)->NewObjectArray(env, (jsize)argc, strCls, NULL);
-    for (int i = 0; i < argc; i++) {
-        jstring elem = (*env)->NewStringUTF(env, argv[i] != NULL ? argv[i] : "");
-        (*env)->SetObjectArrayElement(env, result, (jsize)i, elem);
-        (*env)->DeleteLocalRef(env, elem);
+#endif
+    if (km_fn_ptr != NULL) {
+        km_fn_ptr((void*)(uintptr_t)argc, (void*)(uintptr_t)argv, (void*)(uintptr_t)usage);
+    } else {
+        errno = ENOSYS;
     }
-    for (jsize i = 0; i < len; i++) {
-        free(allocated[i]);
+}
+
+JNIEXPORT void JNICALL Java_io_github_kotlinmania_v8_v8_V8JniBridge_v8V8V8SetFlagsFromString(JNIEnv* km_env, jclass km_clazz, jlong flags, jlong length) {
+    (void)km_env;
+    (void)km_clazz;
+    typedef void (*km_fn_t)(void*, uint64_t);
+    static km_fn_t km_fn_ptr = NULL;
+#ifdef _WIN32
+    if (km_fn_ptr == NULL) {
+        HMODULE km_h_ucrt = GetModuleHandleA("ucrtbase.dll");
+        if (km_h_ucrt == NULL) km_h_ucrt = LoadLibraryA("ucrtbase.dll");
+        if (km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "v8__V8__SetFlagsFromString");
+        if (km_fn_ptr == NULL && km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "_v8__V8__SetFlagsFromString");
+        if (km_fn_ptr == NULL) {
+            HMODULE km_h_msvcrt = GetModuleHandleA("msvcrt.dll");
+            if (km_h_msvcrt == NULL) km_h_msvcrt = LoadLibraryA("msvcrt.dll");
+            if (km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "v8__V8__SetFlagsFromString");
+            if (km_fn_ptr == NULL && km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "_v8__V8__SetFlagsFromString");
+        }
     }
-    free(allocated);
-    free(argv);
-    return result;
-}
-
-JNIEXPORT void JNI_FN(v8InitializePlatform)(JNIEnv* env, jobject thiz, jlong platformPtr) {
-    (void)env;
-    (void)thiz;
-    v8__V8__InitializePlatform((void*)(uintptr_t)platformPtr);
-}
-
-JNIEXPORT void JNI_FN(v8Initialize)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    v8__V8__Initialize();
-}
-
-JNIEXPORT jboolean JNI_FN(v8Dispose)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return v8__V8__Dispose() ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT void JNI_FN(v8DisposePlatform)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    v8__V8__DisposePlatform();
-}
-
-JNIEXPORT jlong JNI_FN(platformNewDefaultPlatform)(
-    JNIEnv* env,
-    jobject thiz,
-    jint threadPoolSize,
-    jboolean idleTaskSupport
-) {
-    (void)env;
-    (void)thiz;
-    void* p = v8__Platform__NewDefaultPlatform((int)threadPoolSize, idleTaskSupport ? 1 : 0);
-    return (jlong)(uintptr_t)p;
-}
-
-JNIEXPORT jlong JNI_FN(platformNewUnprotectedDefaultPlatform)(
-    JNIEnv* env,
-    jobject thiz,
-    jint threadPoolSize,
-    jboolean idleTaskSupport
-) {
-    (void)env;
-    (void)thiz;
-    void* p = v8__Platform__NewUnprotectedDefaultPlatform((int)threadPoolSize, idleTaskSupport ? 1 : 0);
-    return (jlong)(uintptr_t)p;
-}
-
-JNIEXPORT jlong JNI_FN(platformNewSingleThreadedDefaultPlatform)(
-    JNIEnv* env,
-    jobject thiz,
-    jboolean idleTaskSupport
-) {
-    (void)env;
-    (void)thiz;
-    void* p = v8__Platform__NewSingleThreadedDefaultPlatform(idleTaskSupport ? 1 : 0);
-    return (jlong)(uintptr_t)p;
-}
-
-JNIEXPORT void JNI_FN(platformDelete)(JNIEnv* env, jobject thiz, jlong platformPtr) {
-    (void)env;
-    (void)thiz;
-    v8__Platform__DELETE((void*)(uintptr_t)platformPtr);
-}
-
-JNIEXPORT jboolean JNI_FN(platformPumpMessageLoop)(
-    JNIEnv* env,
-    jobject thiz,
-    jlong platformPtr,
-    jlong isolatePtr,
-    jboolean waitForWork
-) {
-    (void)env;
-    (void)thiz;
-    int r = v8__Platform__PumpMessageLoop(
-        (void*)(uintptr_t)platformPtr,
-        (void*)(uintptr_t)isolatePtr,
-        waitForWork ? 1 : 0
-    );
-    return r ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT void JNI_FN(platformRunIdleTasks)(
-    JNIEnv* env,
-    jobject thiz,
-    jlong platformPtr,
-    jlong isolatePtr,
-    jdouble idleTimeInSeconds
-) {
-    (void)env;
-    (void)thiz;
-    v8__Platform__RunIdleTasks(
-        (void*)(uintptr_t)platformPtr,
-        (void*)(uintptr_t)isolatePtr,
-        (double)idleTimeInSeconds
-    );
-}
-
-JNIEXPORT void JNI_FN(platformNotifyIsolateShutdown)(
-    JNIEnv* env,
-    jobject thiz,
-    jlong platformPtr,
-    jlong isolatePtr
-) {
-    (void)env;
-    (void)thiz;
-    v8__Platform__NotifyIsolateShutdown(
-        (void*)(uintptr_t)platformPtr,
-        (void*)(uintptr_t)isolatePtr
-    );
-}
-
-JNIEXPORT jint JNI_FN(platformGetThreadPoolSize)(JNIEnv* env, jobject thiz, jlong platformPtr) {
-    (void)env;
-    (void)thiz;
-    return (jint)v8__Platform__GetThreadPoolSize((const void*)(uintptr_t)platformPtr);
-}
-
-JNIEXPORT jboolean JNI_FN(platformHasIdleTaskSupport)(JNIEnv* env, jobject thiz, jlong platformPtr) {
-    (void)env;
-    (void)thiz;
-    return v8__Platform__HasIdleTaskSupport((const void*)(uintptr_t)platformPtr) ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT jboolean JNI_FN(platformIsUnprotected)(JNIEnv* env, jobject thiz, jlong platformPtr) {
-    (void)env;
-    (void)thiz;
-    return v8__Platform__IsUnprotected((const void*)(uintptr_t)platformPtr) ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT jboolean JNI_FN(platformIsSingleThreaded)(JNIEnv* env, jobject thiz, jlong platformPtr) {
-    (void)env;
-    (void)thiz;
-    return v8__Platform__IsSingleThreaded((const void*)(uintptr_t)platformPtr) ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT jlong JNI_FN(isolateNewDefault)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)(uintptr_t)v8__Isolate__NewDefault();
-}
-
-JNIEXPORT void JNI_FN(isolateDispose)(JNIEnv* env, jobject thiz, jlong isolatePtr) {
-    (void)env;
-    (void)thiz;
-    v8__Isolate__Dispose((void*)(uintptr_t)isolatePtr);
-}
-
-JNIEXPORT void JNI_FN(isolateEnter)(JNIEnv* env, jobject thiz, jlong isolatePtr) {
-    (void)env;
-    (void)thiz;
-    v8__Isolate__Enter((void*)(uintptr_t)isolatePtr);
-}
-
-JNIEXPORT void JNI_FN(isolateExit)(JNIEnv* env, jobject thiz, jlong isolatePtr) {
-    (void)env;
-    (void)thiz;
-    v8__Isolate__Exit((void*)(uintptr_t)isolatePtr);
-}
-
-JNIEXPORT jlong JNI_FN(isolateGetCurrent)(JNIEnv* env, jobject thiz) {
-    (void)env;
-    (void)thiz;
-    return (jlong)(uintptr_t)v8__Isolate__GetCurrent();
-}
-
-JNIEXPORT jint JNI_FN(isolateGetNumberOfDataSlots)(JNIEnv* env, jobject thiz, jlong isolatePtr) {
-    (void)env;
-    (void)thiz;
-    return (jint)v8__Isolate__GetNumberOfDataSlots((const void*)(uintptr_t)isolatePtr);
-}
-
-JNIEXPORT jlong JNI_FN(isolateGetData)(JNIEnv* env, jobject thiz, jlong isolatePtr, jint slot) {
-    (void)env;
-    (void)thiz;
-    return (jlong)(uintptr_t)v8__Isolate__GetData((const void*)(uintptr_t)isolatePtr, (uint32_t)slot);
-}
-
-JNIEXPORT void JNI_FN(isolateSetData)(
-    JNIEnv* env,
-    jobject thiz,
-    jlong isolatePtr,
-    jint slot,
-    jlong dataPtr
-) {
-    (void)env;
-    (void)thiz;
-    v8__Isolate__SetData((void*)(uintptr_t)isolatePtr, (uint32_t)slot, (void*)(uintptr_t)dataPtr);
-}
-
-JNIEXPORT jint JNI_FN(isolateGetMicrotasksPolicy)(JNIEnv* env, jobject thiz, jlong isolatePtr) {
-    (void)env;
-    (void)thiz;
-    return (jint)v8__Isolate__GetMicrotasksPolicy((const void*)(uintptr_t)isolatePtr);
-}
-
-JNIEXPORT void JNI_FN(isolateSetMicrotasksPolicy)(
-    JNIEnv* env,
-    jobject thiz,
-    jlong isolatePtr,
-    jint policy
-) {
-    (void)env;
-    (void)thiz;
-    v8__Isolate__SetMicrotasksPolicy((void*)(uintptr_t)isolatePtr, (uint32_t)policy);
-}
-
-JNIEXPORT void JNI_FN(isolatePerformMicrotaskCheckpoint)(JNIEnv* env, jobject thiz, jlong isolatePtr) {
-    (void)env;
-    (void)thiz;
-    v8__Isolate__PerformMicrotaskCheckpoint((void*)(uintptr_t)isolatePtr);
-}
-
-JNIEXPORT void JNI_FN(isolateMemoryPressureNotification)(
-    JNIEnv* env,
-    jobject thiz,
-    jlong isolatePtr,
-    jint level
-) {
-    (void)env;
-    (void)thiz;
-    v8__Isolate__MemoryPressureNotification((void*)(uintptr_t)isolatePtr, (uint8_t)level);
-}
-
-JNIEXPORT void JNI_FN(isolateLowMemoryNotification)(JNIEnv* env, jobject thiz, jlong isolatePtr) {
-    (void)env;
-    (void)thiz;
-    v8__Isolate__LowMemoryNotification((void*)(uintptr_t)isolatePtr);
-}
-
-JNIEXPORT void JNI_FN(isolateClearKeptObjects)(JNIEnv* env, jobject thiz, jlong isolatePtr) {
-    (void)env;
-    (void)thiz;
-    v8__Isolate__ClearKeptObjects((void*)(uintptr_t)isolatePtr);
-}
-
-JNIEXPORT jlongArray JNI_FN(isolateGetHeapStatistics)(JNIEnv* env, jobject thiz, jlong isolatePtr) {
-    (void)thiz;
-    v8_HeapStatistics stats;
-    v8__Isolate__GetHeapStatistics((void*)(uintptr_t)isolatePtr, &stats);
-    jlong values[15];
-    values[0] = (jlong)stats.total_heap_size_;
-    values[1] = (jlong)stats.total_heap_size_executable_;
-    values[2] = (jlong)stats.total_physical_size_;
-    values[3] = (jlong)stats.total_available_size_;
-    values[4] = (jlong)stats.used_heap_size_;
-    values[5] = (jlong)stats.heap_size_limit_;
-    values[6] = (jlong)stats.malloced_memory_;
-    values[7] = (jlong)stats.external_memory_;
-    values[8] = (jlong)stats.peak_malloced_memory_;
-    values[9] = (jlong)stats.does_zap_garbage_;
-    values[10] = (jlong)stats.number_of_native_contexts_;
-    values[11] = (jlong)stats.number_of_detached_contexts_;
-    values[12] = (jlong)stats.total_global_handles_size_;
-    values[13] = (jlong)stats.used_global_handles_size_;
-    values[14] = (jlong)stats.total_allocated_bytes_;
-    jlongArray out = (*env)->NewLongArray(env, 15);
-    (*env)->SetLongArrayRegion(env, out, 0, 15, values);
-    return out;
-}
-
-JNIEXPORT jstring JNI_FN(isolateGetHeapSpaceName)(
-    JNIEnv* env,
-    jobject thiz,
-    jlong isolatePtr,
-    jint index
-) {
-    (void)thiz;
-    if (index < 0) return NULL;
-    v8_HeapSpaceStatistics stats;
-    v8_HeapSpaceStatistics_Init(&stats);
-    if (!v8__Isolate__GetHeapSpaceStatistics((void*)(uintptr_t)isolatePtr, &stats, (size_t)index)) {
-        return NULL;
+#else
+    if (km_fn_ptr == NULL) {
+        km_fn_ptr = (km_fn_t)dlsym(RTLD_DEFAULT, "v8__V8__SetFlagsFromString");
     }
-    return (*env)->NewStringUTF(env, stats.space_name_ != NULL ? stats.space_name_ : "");
+#endif
+    if (km_fn_ptr != NULL) {
+        km_fn_ptr((void*)(uintptr_t)flags, (uint64_t)length);
+    } else {
+        errno = ENOSYS;
+    }
 }
 
-JNIEXPORT jlongArray JNI_FN(isolateGetHeapSpaceSizes)(
-    JNIEnv* env,
-    jobject thiz,
-    jlong isolatePtr,
-    jint index
-) {
-    (void)thiz;
-    if (index < 0) return NULL;
-    v8_HeapSpaceStatistics stats;
-    v8_HeapSpaceStatistics_Init(&stats);
-    if (!v8__Isolate__GetHeapSpaceStatistics((void*)(uintptr_t)isolatePtr, &stats, (size_t)index)) {
-        return NULL;
+JNIEXPORT jlong JNICALL Java_io_github_kotlinmania_v8_v8_V8JniBridge_v8V8V8GetVersion(JNIEnv* km_env, jclass km_clazz) {
+    (void)km_env;
+    (void)km_clazz;
+    typedef void* (*km_fn_t)(void);
+    static km_fn_t km_fn_ptr = NULL;
+#ifdef _WIN32
+    if (km_fn_ptr == NULL) {
+        HMODULE km_h_ucrt = GetModuleHandleA("ucrtbase.dll");
+        if (km_h_ucrt == NULL) km_h_ucrt = LoadLibraryA("ucrtbase.dll");
+        if (km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "v8__V8__GetVersion");
+        if (km_fn_ptr == NULL && km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "_v8__V8__GetVersion");
+        if (km_fn_ptr == NULL) {
+            HMODULE km_h_msvcrt = GetModuleHandleA("msvcrt.dll");
+            if (km_h_msvcrt == NULL) km_h_msvcrt = LoadLibraryA("msvcrt.dll");
+            if (km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "v8__V8__GetVersion");
+            if (km_fn_ptr == NULL && km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "_v8__V8__GetVersion");
+        }
     }
-    jlong values[4];
-    values[0] = (jlong)stats.space_size_;
-    values[1] = (jlong)stats.space_used_size_;
-    values[2] = (jlong)stats.space_available_size_;
-    values[3] = (jlong)stats.physical_space_size_;
-    jlongArray out = (*env)->NewLongArray(env, 4);
-    (*env)->SetLongArrayRegion(env, out, 0, 4, values);
-    return out;
+#else
+    if (km_fn_ptr == NULL) {
+        km_fn_ptr = (km_fn_t)dlsym(RTLD_DEFAULT, "v8__V8__GetVersion");
+    }
+#endif
+    void* km_res;
+    if (km_fn_ptr != NULL) {
+        km_res = km_fn_ptr();
+    } else {
+        errno = ENOSYS;
+        km_res = NULL;
+    }
+    return (jlong)(uintptr_t)km_res;
 }
 
-JNIEXPORT jlongArray JNI_FN(isolateGetHeapCodeStatistics)(JNIEnv* env, jobject thiz, jlong isolatePtr) {
-    (void)thiz;
-    v8_HeapCodeStatistics stats;
-    v8_HeapCodeStatistics_Init(&stats);
-    if (!v8__Isolate__GetHeapCodeStatistics((void*)(uintptr_t)isolatePtr, &stats)) {
-        return NULL;
+JNIEXPORT void JNICALL Java_io_github_kotlinmania_v8_v8_V8JniBridge_v8V8V8InitializePlatform(JNIEnv* km_env, jclass km_clazz, jlong platform) {
+    (void)km_env;
+    (void)km_clazz;
+    typedef void (*km_fn_t)(void*);
+    static km_fn_t km_fn_ptr = NULL;
+#ifdef _WIN32
+    if (km_fn_ptr == NULL) {
+        HMODULE km_h_ucrt = GetModuleHandleA("ucrtbase.dll");
+        if (km_h_ucrt == NULL) km_h_ucrt = LoadLibraryA("ucrtbase.dll");
+        if (km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "v8__V8__InitializePlatform");
+        if (km_fn_ptr == NULL && km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "_v8__V8__InitializePlatform");
+        if (km_fn_ptr == NULL) {
+            HMODULE km_h_msvcrt = GetModuleHandleA("msvcrt.dll");
+            if (km_h_msvcrt == NULL) km_h_msvcrt = LoadLibraryA("msvcrt.dll");
+            if (km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "v8__V8__InitializePlatform");
+            if (km_fn_ptr == NULL && km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "_v8__V8__InitializePlatform");
+        }
     }
-    jlong values[4];
-    values[0] = (jlong)stats.code_and_metadata_size_;
-    values[1] = (jlong)stats.bytecode_and_metadata_size_;
-    values[2] = (jlong)stats.external_script_source_size_;
-    values[3] = (jlong)stats.cpu_profiler_metadata_size_;
-    jlongArray out = (*env)->NewLongArray(env, 4);
-    (*env)->SetLongArrayRegion(env, out, 0, 4, values);
-    return out;
+#else
+    if (km_fn_ptr == NULL) {
+        km_fn_ptr = (km_fn_t)dlsym(RTLD_DEFAULT, "v8__V8__InitializePlatform");
+    }
+#endif
+    if (km_fn_ptr != NULL) {
+        km_fn_ptr((void*)(uintptr_t)platform);
+    } else {
+        errno = ENOSYS;
+    }
 }
+
+JNIEXPORT void JNICALL Java_io_github_kotlinmania_v8_v8_V8JniBridge_v8V8V8Initialize(JNIEnv* km_env, jclass km_clazz) {
+    (void)km_env;
+    (void)km_clazz;
+    typedef void (*km_fn_t)(void);
+    static km_fn_t km_fn_ptr = NULL;
+#ifdef _WIN32
+    if (km_fn_ptr == NULL) {
+        HMODULE km_h_ucrt = GetModuleHandleA("ucrtbase.dll");
+        if (km_h_ucrt == NULL) km_h_ucrt = LoadLibraryA("ucrtbase.dll");
+        if (km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "v8__V8__Initialize");
+        if (km_fn_ptr == NULL && km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "_v8__V8__Initialize");
+        if (km_fn_ptr == NULL) {
+            HMODULE km_h_msvcrt = GetModuleHandleA("msvcrt.dll");
+            if (km_h_msvcrt == NULL) km_h_msvcrt = LoadLibraryA("msvcrt.dll");
+            if (km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "v8__V8__Initialize");
+            if (km_fn_ptr == NULL && km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "_v8__V8__Initialize");
+        }
+    }
+#else
+    if (km_fn_ptr == NULL) {
+        km_fn_ptr = (km_fn_t)dlsym(RTLD_DEFAULT, "v8__V8__Initialize");
+    }
+#endif
+    if (km_fn_ptr != NULL) {
+        km_fn_ptr();
+    } else {
+        errno = ENOSYS;
+    }
+}
+
+JNIEXPORT jboolean JNICALL Java_io_github_kotlinmania_v8_v8_V8JniBridge_v8V8V8Dispose(JNIEnv* km_env, jclass km_clazz) {
+    (void)km_env;
+    (void)km_clazz;
+    typedef bool (*km_fn_t)(void);
+    static km_fn_t km_fn_ptr = NULL;
+#ifdef _WIN32
+    if (km_fn_ptr == NULL) {
+        HMODULE km_h_ucrt = GetModuleHandleA("ucrtbase.dll");
+        if (km_h_ucrt == NULL) km_h_ucrt = LoadLibraryA("ucrtbase.dll");
+        if (km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "v8__V8__Dispose");
+        if (km_fn_ptr == NULL && km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "_v8__V8__Dispose");
+        if (km_fn_ptr == NULL) {
+            HMODULE km_h_msvcrt = GetModuleHandleA("msvcrt.dll");
+            if (km_h_msvcrt == NULL) km_h_msvcrt = LoadLibraryA("msvcrt.dll");
+            if (km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "v8__V8__Dispose");
+            if (km_fn_ptr == NULL && km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "_v8__V8__Dispose");
+        }
+    }
+#else
+    if (km_fn_ptr == NULL) {
+        km_fn_ptr = (km_fn_t)dlsym(RTLD_DEFAULT, "v8__V8__Dispose");
+    }
+#endif
+    bool km_res;
+    if (km_fn_ptr != NULL) {
+        km_res = km_fn_ptr();
+    } else {
+        errno = ENOSYS;
+        km_res = false;
+    }
+    return (jboolean)km_res;
+}
+
+JNIEXPORT void JNICALL Java_io_github_kotlinmania_v8_v8_V8JniBridge_v8V8V8DisposePlatform(JNIEnv* km_env, jclass km_clazz) {
+    (void)km_env;
+    (void)km_clazz;
+    typedef void (*km_fn_t)(void);
+    static km_fn_t km_fn_ptr = NULL;
+#ifdef _WIN32
+    if (km_fn_ptr == NULL) {
+        HMODULE km_h_ucrt = GetModuleHandleA("ucrtbase.dll");
+        if (km_h_ucrt == NULL) km_h_ucrt = LoadLibraryA("ucrtbase.dll");
+        if (km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "v8__V8__DisposePlatform");
+        if (km_fn_ptr == NULL && km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "_v8__V8__DisposePlatform");
+        if (km_fn_ptr == NULL) {
+            HMODULE km_h_msvcrt = GetModuleHandleA("msvcrt.dll");
+            if (km_h_msvcrt == NULL) km_h_msvcrt = LoadLibraryA("msvcrt.dll");
+            if (km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "v8__V8__DisposePlatform");
+            if (km_fn_ptr == NULL && km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "_v8__V8__DisposePlatform");
+        }
+    }
+#else
+    if (km_fn_ptr == NULL) {
+        km_fn_ptr = (km_fn_t)dlsym(RTLD_DEFAULT, "v8__V8__DisposePlatform");
+    }
+#endif
+    if (km_fn_ptr != NULL) {
+        km_fn_ptr();
+    } else {
+        errno = ENOSYS;
+    }
+}
+
+JNIEXPORT void JNICALL Java_io_github_kotlinmania_v8_v8_V8JniBridge_v8V8V8SetFatalErrorHandler(JNIEnv* km_env, jclass km_clazz, jlong that) {
+    (void)km_env;
+    (void)km_clazz;
+    typedef void (*km_fn_t)(void*);
+    static km_fn_t km_fn_ptr = NULL;
+#ifdef _WIN32
+    if (km_fn_ptr == NULL) {
+        HMODULE km_h_ucrt = GetModuleHandleA("ucrtbase.dll");
+        if (km_h_ucrt == NULL) km_h_ucrt = LoadLibraryA("ucrtbase.dll");
+        if (km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "v8__V8__SetFatalErrorHandler");
+        if (km_fn_ptr == NULL && km_h_ucrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_ucrt, "_v8__V8__SetFatalErrorHandler");
+        if (km_fn_ptr == NULL) {
+            HMODULE km_h_msvcrt = GetModuleHandleA("msvcrt.dll");
+            if (km_h_msvcrt == NULL) km_h_msvcrt = LoadLibraryA("msvcrt.dll");
+            if (km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "v8__V8__SetFatalErrorHandler");
+            if (km_fn_ptr == NULL && km_h_msvcrt != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_msvcrt, "_v8__V8__SetFatalErrorHandler");
+        }
+    }
+#else
+    if (km_fn_ptr == NULL) {
+        km_fn_ptr = (km_fn_t)dlsym(RTLD_DEFAULT, "v8__V8__SetFatalErrorHandler");
+    }
+#endif
+    if (km_fn_ptr != NULL) {
+        km_fn_ptr((void*)(uintptr_t)that);
+    } else {
+        errno = ENOSYS;
+    }
+}
+

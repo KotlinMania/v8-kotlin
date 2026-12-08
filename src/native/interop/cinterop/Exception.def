@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.cinterop
+headers = exception_wrapper.h
+headerFilter = exception_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = exception_wrapper.a

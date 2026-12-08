@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.cinterop
+headers = property_descriptor_wrapper.h
+headerFilter = property_descriptor_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = property_descriptor_wrapper.a

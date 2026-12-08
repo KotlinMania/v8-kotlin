@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.snapshot.cinterop
+headers = snapshot_wrapper.h
+headerFilter = snapshot_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = snapshot_wrapper.a

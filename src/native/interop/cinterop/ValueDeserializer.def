@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.valuedeserializer.cinterop
+headers = value_deserializer_wrapper.h
+headerFilter = value_deserializer_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = value_deserializer_wrapper.a

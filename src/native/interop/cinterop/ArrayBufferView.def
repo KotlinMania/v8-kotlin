@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.arraybufferview.cinterop
+headers = array_buffer_view_wrapper.h
+headerFilter = array_buffer_view_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = array_buffer_view_wrapper.a

@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.priv.cinterop
+headers = priv_private_wrapper.h
+headerFilter = priv_private_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = priv_private_wrapper.a

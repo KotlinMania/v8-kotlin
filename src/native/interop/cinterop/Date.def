@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.date.cinterop
+headers = date_wrapper.h
+headerFilter = date_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = date_wrapper.a

@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop
+headers = isolatecreateparams_raw_isolate_create_params_wrapper.h
+headerFilter = isolatecreateparams_raw_isolate_create_params_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = isolatecreateparams_raw_isolate_create_params_wrapper.a

@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.unboundscript.cinterop
+headers = unbound_script_wrapper.h
+headerFilter = unbound_script_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = unbound_script_wrapper.a

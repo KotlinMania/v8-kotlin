@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.cinterop
+headers = primitives_wrapper.h
+headerFilter = primitives_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = primitives_wrapper.a

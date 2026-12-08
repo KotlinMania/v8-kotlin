@@ -1,0 +1,5 @@
+package = io.github.kotlinmania.v8.microtask.cinterop
+headers = microtask_wrapper.h
+headerFilter = microtask_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = microtask_wrapper.a

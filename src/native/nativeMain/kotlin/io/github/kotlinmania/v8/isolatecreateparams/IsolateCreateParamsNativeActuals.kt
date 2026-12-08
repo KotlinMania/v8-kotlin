@@ -1,0 +1,83 @@
+@file:OptIn(ExperimentalForeignApi::class, ExperimentalUnsignedTypes::class)
+
+package io.github.kotlinmania.v8.isolatecreateparams.raw
+
+import io.github.kotlinmania.rustlang.core.ptr.ConstPtr
+import io.github.kotlinmania.rustlang.core.ptr.MutPtr
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8IsolateCreateParamsConstruct
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8IsolateCreateParamsSizeof
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsCodeRangeSizeInBytes
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsConfigureDefaults
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsConfigureDefaultsFromHeapSize
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsInitialOldGenerationSizeInBytes
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsInitialYoungGenerationSizeInBytes
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsMaxOldGenerationSizeInBytes
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsMaxYoungGenerationSizeInBytes
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetCodeRangeSizeInBytes
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetInitialOldGenerationSizeInBytes
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetInitialYoungGenerationSizeInBytes
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetMaxOldGenerationSizeInBytes
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetMaxYoungGenerationSizeInBytes
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetStackLimit
+import io.github.kotlinmania.v8.isolatecreateparams.raw.cinterop.v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsStackLimit
+import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.toCPointer
+import kotlinx.cinterop.toLong
+
+public actual fun v8IsolateCreateParamsConstruct(buf: MutPtr) {
+    v8IsolatecreateparamsRawIsolateCreateParamsV8IsolateCreateParamsConstruct(buf.rawAddress.toCPointer<ByteVar>())
+}
+
+public actual fun v8IsolateCreateParamsSizeof(): ULong =
+    v8IsolatecreateparamsRawIsolateCreateParamsV8IsolateCreateParamsSizeof()
+
+public actual fun v8ResourceConstraintsConfigureDefaultsFromHeapSize(constraints: MutPtr, initialHeapSizeInBytes: ULong, maximumHeapSizeInBytes: ULong) {
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsConfigureDefaultsFromHeapSize(constraints.rawAddress.toCPointer<ByteVar>(), initialHeapSizeInBytes, maximumHeapSizeInBytes)
+}
+
+public actual fun v8ResourceConstraintsConfigureDefaults(constraints: MutPtr, physicalMemory: ULong, virtualMemoryLimit: ULong) {
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsConfigureDefaults(constraints.rawAddress.toCPointer<ByteVar>(), physicalMemory, virtualMemoryLimit)
+}
+
+public actual fun v8ResourceConstraintsMaxOldGenerationSizeInBytes(constraints: ConstPtr): ULong =
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsMaxOldGenerationSizeInBytes(constraints.rawAddress.toCPointer<ByteVar>())
+
+public actual fun v8ResourceConstraintsSetMaxOldGenerationSizeInBytes(constraints: MutPtr, limit: ULong) {
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetMaxOldGenerationSizeInBytes(constraints.rawAddress.toCPointer<ByteVar>(), limit)
+}
+
+public actual fun v8ResourceConstraintsMaxYoungGenerationSizeInBytes(constraints: ConstPtr): ULong =
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsMaxYoungGenerationSizeInBytes(constraints.rawAddress.toCPointer<ByteVar>())
+
+public actual fun v8ResourceConstraintsSetMaxYoungGenerationSizeInBytes(constraints: MutPtr, limit: ULong) {
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetMaxYoungGenerationSizeInBytes(constraints.rawAddress.toCPointer<ByteVar>(), limit)
+}
+
+public actual fun v8ResourceConstraintsCodeRangeSizeInBytes(constraints: ConstPtr): ULong =
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsCodeRangeSizeInBytes(constraints.rawAddress.toCPointer<ByteVar>())
+
+public actual fun v8ResourceConstraintsSetCodeRangeSizeInBytes(constraints: MutPtr, limit: ULong) {
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetCodeRangeSizeInBytes(constraints.rawAddress.toCPointer<ByteVar>(), limit)
+}
+
+public actual fun v8ResourceConstraintsStackLimit(constraints: ConstPtr): MutPtr =
+    MutPtr(v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsStackLimit(constraints.rawAddress.toCPointer<ByteVar>())?.toLong() ?: 0L)
+
+public actual fun v8ResourceConstraintsSetStackLimit(constraints: MutPtr, value: MutPtr) {
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetStackLimit(constraints.rawAddress.toCPointer<ByteVar>(), value.rawAddress.toCPointer<ByteVar>())
+}
+
+public actual fun v8ResourceConstraintsInitialOldGenerationSizeInBytes(constraints: ConstPtr): ULong =
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsInitialOldGenerationSizeInBytes(constraints.rawAddress.toCPointer<ByteVar>())
+
+public actual fun v8ResourceConstraintsSetInitialOldGenerationSizeInBytes(constraints: MutPtr, initialSize: ULong) {
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetInitialOldGenerationSizeInBytes(constraints.rawAddress.toCPointer<ByteVar>(), initialSize)
+}
+
+public actual fun v8ResourceConstraintsInitialYoungGenerationSizeInBytes(constraints: ConstPtr): ULong =
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsInitialYoungGenerationSizeInBytes(constraints.rawAddress.toCPointer<ByteVar>())
+
+public actual fun v8ResourceConstraintsSetInitialYoungGenerationSizeInBytes(constraints: MutPtr, initialSize: ULong) {
+    v8IsolatecreateparamsRawIsolateCreateParamsV8ResourceConstraintsSetInitialYoungGenerationSizeInBytes(constraints.rawAddress.toCPointer<ByteVar>(), initialSize)
+}
